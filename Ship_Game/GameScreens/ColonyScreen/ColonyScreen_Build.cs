@@ -280,10 +280,12 @@ namespace Ship_Game
             if (item == null) // lost hover
             {
                 ShipInfoOverlay.Hide();
+                TroopInfoOverlay.Hide();
             }
             else
             {
                 ShipInfoOverlay.ShowToLeftOf(new Vector2(BuildableList.X, item.Y), item.Ship);
+                TroopInfoOverlay.ShowToLeftOf(new Vector2(BuildableList.X, item.Y), item.TroopDesign);
             }
         }
 
@@ -318,12 +320,19 @@ namespace Ship_Game
             if (item == null) // lost hover
             {
                 ShipInfoOverlay.Hide();
+                TroopInfoOverlay.Hide();
             }
-            else if (item.Item.isShip)
+            else
             {
-                ShipInfoOverlay.ShowToLeftOf(item.Pos, item.Item.ShipData);
+                ShipInfoOverlay.ShowToLeftOf(item.Pos, item.Item.isShip ? item.Item.ShipData : null);
+                TroopInfoOverlay.ShowToLeftOf(item.Pos, item.Item.isTroop ? QueuedTroopDesign(item.Item) : null);
             }
         }
+
+        // the design a queued squad trains in: its named design, or its body's best loadout (4061)
+        TroopDesign QueuedTroopDesign(QueueItem item)
+            => item.TroopDesignName != null && ResourceManager.GetTroopDesign(item.TroopDesignName, out TroopDesign design)
+                ? design : P.Owner?.AutomaticTroopDesign(item.TroopType);
 
         public bool Build(Building b, PlanetGridSquare where = null)
         {

@@ -711,7 +711,7 @@ public class TroopDesignerTests : StarDriveTest
             var room = new RectF(0f, 0f, 600f, 300f);
             Troop gunship = ResourceManager.CreateTroop("Federation Gunship", Player);
             SubTexture frame = gunship.UnitFrame(UState, 0f);
-            ArmoryScreen.VehicleLook large = screen.LookOfVehicle(gunship, room, 0f, Color.Orange);
+            TroopPicture.Look large = screen.LookOfVehicle(gunship, room, 0f, Color.Orange);
             AssertEqual(2 * frame.Width, large.Frame.Width, "a vehicle with large frames is drawn from them, twice its frames' size (3351)");
             Assert.IsTrue(large.Paint != null && large.Paint.Width == large.Frame.Width, "and painted from them");
             Assert.IsTrue(large.Solid.Width < large.Frame.Width && large.Solid.Height < large.Frame.Height, "cut to its solid pixels");
@@ -728,17 +728,17 @@ public class TroopDesignerTests : StarDriveTest
             }
             Assert.IsTrue(differ, "setup: the kite gunship's frames differ in outline");
             AssertEqual(0.5f, large.Solid.Width, large.Drawn.W, "at their own size where there is room, never stretched");
-            ArmoryScreen.VehicleLook narrow = screen.LookOfVehicle(gunship, new RectF(0f, 0f, 60f, 104f), 0f, null);
+            TroopPicture.Look narrow = screen.LookOfVehicle(gunship, new RectF(0f, 0f, 60f, 104f), 0f, null);
             AssertEqual(0.5f, 60f, narrow.Drawn.W, "shrunk to fit a narrower card");
             Assert.IsNull(narrow.Paint, "and with no paint for a squad on Original");
 
-            ArmoryScreen.VehicleLook small = screen.LookOfVehicle(Tank, room, 0f, null);
+            TroopPicture.Look small = screen.LookOfVehicle(Tank, room, 0f, null);
             AssertEqual(Tank.UnitFrame(UState, 0f).Width, small.Frame.Width, "a vehicle without large frames is drawn from its frames");
             AssertEqual(0.5f, 2f * small.Solid.Width, small.Drawn.W, "at up to twice their size");
             bool offAtlasCorner = false;
             for (int i = 0; i < 4; ++i)
             {
-                ArmoryScreen.VehicleLook look = screen.LookOfVehicle(Tank, room, (i + 0.5f) / 4f, null);
+                TroopPicture.Look look = screen.LookOfVehicle(Tank, room, (i + 0.5f) / 4f, null);
                 Rectangle sub = look.Frame.Rect;
                 offAtlasCorner |= sub.X > 0 || sub.Y > 0;
                 Assert.IsTrue(look.Source.X >= sub.X && look.Source.Y >= sub.Y && look.Source.Right <= sub.Right && look.Source.Bottom <= sub.Bottom,

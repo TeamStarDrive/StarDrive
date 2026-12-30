@@ -19,9 +19,7 @@ namespace Ship_Game
         public string TroopBody;
         string BuildingDescr;
         string TroopTitle;
-        string TroopLoadout;
-        string TroopLoadoutCut;
-        float TroopLoadoutCutWidth;
+        string TroopStrength;
         bool IsDefaultDesign;
         internal readonly bool CannotMove;
         readonly SubTexture ProdIcon = ResourceManager.Texture("NewUI/icon_production");
@@ -54,7 +52,6 @@ namespace Ship_Game
             Empire owner = screen.P.Owner;
             TroopTitle = design.IsAutomatic ? Localizer.Token(GameText.TroopBestLoadoutRow)
                        : design.IsPremade ? sample.DisplayNameEmpire(owner) : design.Name;
-            TroopLoadout = design.IsCreature ? sample.Class : design.LoadoutSummary(sample.Figures, sample.IsVehicle);
             IsDefaultDesign = design.IsPlayerDesign && owner.TroopDesignFor(design.Troop) == design;
             CannotMove = ResourceManager.TroopDesignCannotMove(design);
             if (owner == screen.Player && owner.CanMarkObsolete(design))
@@ -134,19 +131,9 @@ namespace Ship_Game
         float TextWidth => Width - IconSize - ProdWidth;
         float TextX     => X + IconSize;
 
-        internal string TroopLoadoutShown
-        {
-            get
-            {
-                float width = TextWidth - 8f;
-                if (TroopLoadoutCut == null || TroopLoadoutCutWidth != width)
-                {
-                    TroopLoadoutCut = Font8.FitText(TroopLoadout, width);
-                    TroopLoadoutCutWidth = width;
-                }
-                return TroopLoadoutCut;
-            }
-        }
+        // the design's strength for the colony's owner, rated once, on the row's second line, its loadout in the overlay (4059, 4061)
+        internal string TroopStrengthShown
+            => TroopStrength ??= string.Format(Localizer.Token(GameText.ShipStrengthShort), Troop.StrDisplayFor(Screen.P.Owner));
 
         public override void Draw(SpriteBatch batch, DrawTimes elapsed)
         {
@@ -206,7 +193,7 @@ namespace Ship_Game
             batch.DrawString(Font12, TroopTitle, TextX+2, Y+2, owner.IsObsolete(design) || CannotMove ? Color.Red : Color.White);
             if (IsDefaultDesign)
                 batch.DrawString(Font8, Localizer.Token(GameText.TroopDefaultTag), TextX + 8 + Font12.TextWidth(TroopTitle), Y+5, Color.LightGreen);
-            batch.DrawString(Font8, TroopLoadoutShown, TextX+4, Y+16, Color.Orange);
+            batch.DrawString(Font8, TroopStrengthShown, TextX+4, Y+16, Color.Orange);
             DrawProductionInfo(batch, ShipMaintenance.TroopMaint, owner.TroopDesignActualCost(design));
         }
 

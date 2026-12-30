@@ -38,13 +38,11 @@ namespace Ship_Game.GameScreens.Armory
         internal const int Separators = 4;
         internal static readonly Color SeparatorColor = new(60, 70, 80);
         internal static readonly Color CardFill = new(22, 28, 24);
-        const float MostVehicleUpscale = 2f;
         const float ScrollBarWidth = 10f;
         const float LeastCardScale = 0.3f;
         public const int CardsPerLine = 5;
         readonly Map<(string, int), string[]> WrappedNames = new();
-        readonly Map<string, Rectangle> VehicleAreas = new();
-        readonly Map<string, bool> LargeFramesOf = new();
+        readonly TroopPicture Pictures;
         public static readonly Vector2 EquipmentPicture = new(96f, 96f);
         public static readonly Vector2 InfantryWeaponPicture = new(144f, 96f);
         public static readonly Vector2 VehicleWeaponPicture = new(144f, 144f);
@@ -98,6 +96,7 @@ namespace Ship_Game.GameScreens.Armory
         {
             ParentUniverse = universe;
             EmpireUI = empireUI;
+            Pictures = new TroopPicture(universe.UState);
             Name = "ArmoryScreen";
             TransitionOnTime = 0.5f;
             Editor = new TroopDesignEditor(universe.Player);
@@ -1015,108 +1014,15 @@ namespace Ship_Game.GameScreens.Armory
             }
         }
 
-        internal readonly struct VehicleLook
-        {
-            public readonly SubTexture Frame;
-            public readonly SubTexture Paint;
-            public readonly Rectangle Solid;
-            public readonly Rectangle Source;
-            public readonly RectF Drawn;
-
-            public VehicleLook(SubTexture frame, SubTexture paint, in Rectangle solid, in RectF drawn)
-            {
-                Frame = frame;
-                Paint = paint;
-                Solid = solid;
-                Source = new Rectangle(frame.Rect.X + solid.X, frame.Rect.Y + solid.Y, solid.Width, solid.Height);
-                Drawn = drawn;
-            }
-        }
-
-        internal VehicleLook LookOfVehicle(Troop squad, in RectF area, float share, Color? color)
-        {
-            bool isLarge = HasLargeFrames(squad);
-            string large = isLarge ? squad.LargeFramePath(share) : null;
-            SubTexture frame;
-            SubTexture paint;
-            if (isLarge)
-            {
-                frame = ResourceManager.TextureOrNull(large);
-                paint = color != null ? squad.PicturePaint(large) : null;
-            }
-            else
-            {
-                frame = squad.UnitFrame(ParentUniverse.UState, share);
-                paint = color != null ? squad.PaintOf(ParentUniverse.UState, frame) : null;
-            }
-            Rectangle solid = VehicleArea(squad, isLarge, frame);
-            float fit = Math.Min(isLarge ? 1f : MostVehicleUpscale, Math.Min(area.W / solid.Width, area.H / solid.Height));
-            float w = solid.Width * fit;
-            float h = solid.Height * fit;
-            return new VehicleLook(frame, paint, solid, new RectF(area.CenterX - w / 2f, area.CenterY - h / 2f, w, h));
-        }
+        internal TroopPicture.Look LookOfVehicle(Troop squad, in RectF area, float share, Color? color)
+            => Pictures.LookOf(squad, area, share, color);
 
         void DrawVehicle(SpriteBatch batch, Troop squad, in RectF area, float share, Color? color)
-        {
-            VehicleLook look = LookOfVehicle(squad, area, share, color);
-            Rectangle source = look.Source;
-            Rectangle solid = look.Solid;
-            var drawn = new XnaRect((int)look.Drawn.X, (int)look.Drawn.Y, (int)look.Drawn.W, (int)look.Drawn.H);
-            batch.Draw(look.Frame.Texture, drawn, new XnaRect(source.X, source.Y, source.Width, source.Height), Color.White);
-            if (look.Paint != null)
-                batch.Draw(look.Paint.Texture, drawn, new XnaRect(solid.X, solid.Y, solid.Width, solid.Height), color.Value);
-        }
+            => Pictures.Draw(batch, squad, area, share, color, Color.White);
 
-        bool HasLargeFrames(Troop squad)
-        {
-            if (LargeFramesOf.TryGetValue(squad.Name, out bool has))
-                return has;
-            int frames = Math.Max(squad.num_idle_frames, 1);
-            has = squad.LargeFramePath(0f) != null;
-            for (int i = 0; has && i < frames; ++i)
-                has = ResourceManager.TextureOrNull(squad.LargeFramePath((i + 0.5f) / frames)) != null;
-            LargeFramesOf[squad.Name] = has;
-            return has;
-        }
-
-        Rectangle VehicleArea(Troop squad, bool large, SubTexture shown)
-        {
-            string key = large ? squad.Name + "/Large" : squad.Name;
-            if (VehicleAreas.TryGetValue(key, out Rectangle known))
-                return known;
-            int left = int.MaxValue, top = int.MaxValue, right = -1, bottom = -1, width = 0, height = 0;
-            int frames = Math.Max(squad.num_idle_frames, 1);
-            for (int i = 0; i < frames; ++i)
-            {
-                float share = (i + 0.5f) / frames;
-                string picture = large ? "Textures/" + squad.LargeFramePath(share) : squad.FramePath(squad.UnitFrame(ParentUniverse.UState, share));
-                Color[] pixels = TroopPaint.LoadPixels(picture, out width, out height);
-                if (pixels == null)
-                    continue;
-                for (int y = 0; y < height; ++y)
-                {
-                    for (int x = 0; x < width; ++x)
-                    {
-                        if (pixels[y * width + x].A <= 16)
-                            continue;
-                        left = Math.Min(left, x);
-                        right = Math.Max(right, x);
-                        top = Math.Min(top, y);
-                        bottom = Math.Max(bottom, y);
-                    }
-                }
-            }
-            if (right < 0)
-            {
-                known = new Rectangle(0, 0, shown.Width, shown.Height);
-            }
-            else
-            {
-                known = new Rectangle(left, top, right - left + 1, bottom - top + 1);
-            }
-            VehicleAreas[key] = known;
-            return known;
-        }
+        // one still figure of a squad, cropped to its solid pixels and fitted into the area, as the vehicles here are drawn (4060)
+        internal void DrawStillPicture(SpriteBatch batch, Troop squad, in RectF area, Color? color, Color tint)
+            => Pictures.Draw(batch, squad, area, 0f, color, tint);
 
         static string ItemName(string uid)
         {
@@ -1235,7 +1141,7 @@ namespace Ship_Game.GameScreens.Armory
                 batch.DrawString(Fonts.Arial12Bold, value, StatsRect.Right - 12 - w, y, color);
                 y += 22;
             }
-            Row(GameText.Strength, squad.Strength.String(1), Color.White);
+            Row(GameText.Strength, squad.StrDisplay, Color.White);
             Row(GameText.GroundDpsSoftHard, squad.GroundDamagePerSecondText(Player, 1), Color.White);
             Row(GameText.TroopUnits, string.Format(Localizer.Token(GameText.TroopUnitsOfHP), squad.TotalUnits, squad.UnitMaxHP.String(0)), Color.White);
             Row(GameText.TroopArmor, squad.AverageArmor(livingOnly: false).String(1), Color.White);

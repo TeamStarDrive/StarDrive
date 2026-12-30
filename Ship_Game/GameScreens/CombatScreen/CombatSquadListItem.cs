@@ -27,7 +27,7 @@ namespace Ship_Game
         string DetailsText;
         internal override string Details => DetailsText ??= DetailsNow();
 
-        string DetailsNow() => $"{Localizer.Token(GameText.Level)} {Troop.Level}   {Localizer.Token(GameText.Strength)} {Troop.Strength.String(1)}";
+        string DetailsNow() => $"{Localizer.Token(GameText.Level)} {Troop.Level}   {Localizer.Token(GameText.Strength)} {Troop.StrDisplay}";
         internal override string Note => InSpace ? Troop.HostShip?.VanityName ?? "" : "";
         internal override string Warning => ChanceText;
         protected override Color TitleColor => Troop.Loyalty.EmpireColor;

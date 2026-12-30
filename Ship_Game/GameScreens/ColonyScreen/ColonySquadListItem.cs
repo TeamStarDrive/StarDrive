@@ -62,7 +62,7 @@ namespace Ship_Game
                 if (Details == null || RefreshTimer <= 0f)
                 {
                     RefreshTimer = RefreshSeconds;
-                    Details = string.Format(Localizer.Token(GameText.SquadRowDetails), Troop.Level, Troop.Strength.String(1),
+                    Details = string.Format(Localizer.Token(GameText.SquadRowDetails), Troop.Level, Troop.StrDisplay,
                                             Troop.LivingUnits, Troop.TotalUnits);
                     HPShare = Troop.MaxHP > 0f ? Troop.HP / Troop.MaxHP : 0f;
                 }

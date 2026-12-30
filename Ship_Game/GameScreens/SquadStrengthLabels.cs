@@ -20,7 +20,7 @@ namespace Ship_Game
         public string Of(Troop troop)
         {
             if (!Labels.TryGetValue(troop, out string label))
-                Labels[troop] = label = troop.Strength.String(1);
+                Labels[troop] = label = troop.StrDisplay;
             return label;
         }
     }

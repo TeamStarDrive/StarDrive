@@ -113,9 +113,9 @@ namespace Ship_Game
                 return;
 
             if (troop.IsWounded)
-                DrawInfoData(batch, DefenseRect, troop.Strength.String(1) + "/" + troop.ActualStrengthMax.String(1), color, 2, 11);
+                DrawInfoData(batch, DefenseRect, troop.StrDisplay + "/" + Troop.StrDisplayOf(troop.ActualStrengthMax), color, 2, 11);
             else
-                DrawInfoData(batch, DefenseRect, troop.ActualStrengthMax.String(1), color, 2, 11);
+                DrawInfoData(batch, DefenseRect, Troop.StrDisplayOf(troop.ActualStrengthMax), color, 2, 11);
 
             DrawInfoData(batch, DpsRect, troop.GroundDamagePerSecondText(troop.Loyalty, 1), color, 5, 8);
             DrawInfoData(batch, ArmorRect, troop.AverageArmor(livingOnly: false).String(1), color, 5, 8);

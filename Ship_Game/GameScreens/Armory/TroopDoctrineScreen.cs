@@ -59,7 +59,9 @@ namespace Ship_Game.GameScreens.Armory
         ScrollList<DoctrineStatsItem> StatsList;
         FloatSlider VehicleShare;
         readonly FloatSlider[] ResolveSliders = new FloatSlider[6];
-        readonly SubTexture[] KindPictures = new SubTexture[3];
+        readonly string[] KindPictures = new string[3];
+        readonly Map<string, Troop> PictureSquads = new();
+        TroopInfoOverlayComponent Overlay;
         RectF ActiveRect;
         RectF StatsRect;
         RectF SlotsRect;
@@ -101,9 +103,19 @@ namespace Ship_Game.GameScreens.Armory
             DesignPanel.SetBackground(Colors.TransparentBlackFill);
             ScrollList<DoctrineDesignItem> list = DesignPanel.List;
             list.EnableItemHighlight = true;
-            list.OnClick = item => HeldItem = item.Setting != null && !ShowsResolve ? item : null;
+            Overlay = new TroopInfoOverlayComponent(this, Armory.ParentUniverse.UState);
+            list.OnClick = item =>
+            {
+                HeldItem = item.Setting != null && !ShowsResolve ? item : null;
+                if (HeldItem != null)
+                    Overlay.Hide();
+            };
             list.OnDoubleClick = OnDesignDoubleClicked;
-            list.OnHovered = item => HoveredDesign = item?.Shown;
+            list.OnHovered = item =>
+            {
+                HoveredDesign = item?.Shown;
+                Overlay.ShowToRightOf(new Vector2(DesignPanel.Right, item?.Y ?? 0f), HeldItem == null ? item?.Shown : null);
+            };
             DesignPanel.OnTabChange = _ => FillDesigns();
             DesignPanel.SelectedIndex = TroopsTab;
             FillDesigns();
@@ -231,7 +243,7 @@ namespace Ship_Game.GameScreens.Armory
             {
                 GroundMount kind = ResolveKinds[k];
                 if (ResourceManager.GetTroopTemplate(KindPictureBody(Player, kind), out Troop body))
-                    KindPictures[k] = body.IconTexture;
+                    KindPictures[k] = body.Name;
                 for (int d = 0; d < 2; ++d)
                 {
                     bool defending = d == 1;
@@ -525,6 +537,7 @@ namespace Ship_Game.GameScreens.Armory
                                  NoteRect.Y + i * (Fonts.Arial12Bold.LineSpacing + 2), Color.LightGray);
             DrawActiveItem(batch);
             Armory.EmpireUI?.Draw(batch);
+            Overlay?.Draw(batch, elapsed);
             DrawHeldItem(batch);
             batch.SafeEnd();
         }
@@ -552,7 +565,19 @@ namespace Ship_Game.GameScreens.Armory
             }
             for (int k = 0; k < KindPictures.Length; ++k)
                 if (KindPictures[k] != null)
-                    batch.Draw(KindPictures[k], KindPictureRect(k), Color.White);
+                    DrawBodyPicture(batch, KindPictures[k], KindPictureRect(k), null, Color.White);
+        }
+
+        // a body's picture as the Armory's troop designs draw it, still, in the paint given (4060)
+        internal void DrawBodyPicture(SpriteBatch batch, string body, in RectF box, Color? paint, Color tint)
+        {
+            if (!PictureSquads.TryGetValue(body, out Troop squad))
+            {
+                squad = ResourceManager.GetTroopTemplate(body, out _) ? ResourceManager.CreateTroop(body, Player) : null;
+                PictureSquads[body] = squad;
+            }
+            if (squad != null)
+                Armory.DrawStillPicture(batch, squad, box, paint, tint);
         }
 
         void DrawGarrison(SpriteBatch batch)
@@ -580,8 +605,8 @@ namespace Ship_Game.GameScreens.Armory
             var box = new RectF(x, row.Y + 5, side, side);
             batch.FillRectangle(box, PictureFill);
             batch.DrawRectangle(box, SlotEdge);
-            if (pick != null && ResourceManager.GetTroopTemplate(pick.Troop, out Troop body))
-                batch.Draw(body.IconTexture, box.Bevel(-3f), automatic ? new Color(200, 200, 200) : Color.White);
+            if (pick != null)
+                DrawBodyPicture(batch, pick.Troop, box.Bevel(-3f), pick.PaintColor(Player), automatic ? new Color(200, 200, 200) : Color.White);
 
             float textX = box.Right + 10;
             float lineY = row.Y + 10f;
@@ -607,7 +632,7 @@ namespace Ship_Game.GameScreens.Armory
                 batch.DrawString(Fonts.Arial12, Localizer.Token(label), x, rowY, Color.LightGray);
                 batch.DrawString(Fonts.Arial12Bold, value, x + NumbersWidth - Fonts.Arial12Bold.TextWidth(value), rowY, Color.White);
             }
-            Row(GameText.Strength, $"{soldiers.String(1)} / {vehicles.String(1)}", y);
+            Row(GameText.Strength, $"{Troop.StrDisplayOf(soldiers)} / {Troop.StrDisplayOf(vehicles)}", y);
             Row(GameText.Cost, Player.TroopDesignActualCost(design).String(0), y + 18);
         }
 
@@ -649,7 +674,7 @@ namespace Ship_Game.GameScreens.Armory
                 batch.DrawString(Fonts.Arial12Bold, value, ActiveRect.Right - 12 - Fonts.Arial12Bold.TextWidth(value), y, Color.White);
                 y += 22;
             }
-            Row(GameText.StrengthVsSoldiersVehicles, $"{soldiers.String(1)} / {vehicles.String(1)}");
+            Row(GameText.StrengthVsSoldiersVehicles, $"{Troop.StrDisplayOf(soldiers)} / {Troop.StrDisplayOf(vehicles)}");
             Row(GameText.Cost, Player.TroopDesignActualCost(design).String(0));
         }
 
@@ -660,8 +685,8 @@ namespace Ship_Game.GameScreens.Armory
                 return;
             TroopDesign design = HeldItem.Shown;
             var box = new RectF(at.X - 32f, at.Y - 32f, 64f, 64f);
-            if (design != null && ResourceManager.GetTroopTemplate(design.Troop, out Troop body))
-                batch.Draw(body.IconTexture, box, Color.White);
+            if (design != null)
+                DrawBodyPicture(batch, design.Troop, box, design.PaintColor(Player), Color.White);
             string name = SettingName(HeldItem.Setting);
             batch.DrawString(Fonts.Arial12Bold, name, at.X - Fonts.Arial12Bold.TextWidth(name) / 2f, box.Bottom + 2f, Color.White);
         }
@@ -675,7 +700,7 @@ namespace Ship_Game.GameScreens.Armory
         internal UIButton CancelButtonForTesting => CancelButton;
         internal FloatSlider VehicleShareForTesting => VehicleShare;
         internal FloatSlider ResolveSliderForTesting(GroundMount kind, bool defending) => ResolveSliders[Array.IndexOf(ResolveKinds, kind) * 2 + (defending ? 1 : 0)];
-        internal SubTexture KindPictureForTesting(GroundMount kind) => KindPictures[Array.IndexOf(ResolveKinds, kind)];
+        internal string KindPictureForTesting(GroundMount kind) => KindPictures[Array.IndexOf(ResolveKinds, kind)];
         internal bool ExecutingForTesting => Executing;
         internal int RefitShipsForTesting => RefitShips;
         internal int RefitSquadsForTesting => Refits.Count;
@@ -720,8 +745,9 @@ namespace Ship_Game.GameScreens.Armory
                 return;
             bool automatic = Empire.IsAutomaticSetting(Setting);
             TroopDesign design = Shown;
-            if (design != null && ResourceManager.GetTroopTemplate(design.Troop, out Troop body))
-                batch.Draw(body.IconTexture, new RectF(X + 4, Y + 5, PictureSide, PictureSide), automatic ? new Color(170, 170, 170) : Color.White);
+            if (design != null)
+                Screen.DrawBodyPicture(batch, design.Troop, new RectF(X + 4, Y + 5, PictureSide, PictureSide), design.PaintColor(Screen.Player),
+                                       automatic ? new Color(170, 170, 170) : Color.White);
             float textX = X + 4 + PictureSide + 6;
             string name = TroopDoctrineScreen.SettingName(Setting);
             Color color = Screen.Uses(Setting, Vehicles) ? Color.White : Colors.Cream;

@@ -509,6 +509,11 @@ namespace Ship_Game
 
         public float StrengthFor(Empire empire) => RatedBy(empire) ? empire.RatedStrength(this) : FormulaStrengthFor(empire);
 
+        // a troop strength as the screens show it, a whole number (4065)
+        public static string StrDisplayOf(float strength) => MathF.Round(strength, MidpointRounding.AwayFromZero).String(0);
+        [XmlIgnore] public string StrDisplay => StrDisplayOf(Strength);
+        public string StrDisplayFor(Empire empire) => StrDisplayOf(StrengthFor(empire));
+
         public void StrengthsFor(Empire empire, out float vsSoldiers, out float vsVehicles)
         {
             RatedForce rated = RatedBy(empire) ? empire.RateSquad(this) : FormulaStrengthsFor(empire);

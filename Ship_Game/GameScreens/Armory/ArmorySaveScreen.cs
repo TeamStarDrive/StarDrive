@@ -15,6 +15,7 @@ namespace Ship_Game.GameScreens.Armory
         readonly ArmoryScreen Screen;
         UITextEntry NameEntry;
         ScrollList<SavedDesignItem> Designs;
+        TroopInfoOverlayComponent Overlay;
         const int MessageWidth = 540;
 
         public ArmorySaveScreen(ArmoryScreen screen) : base(screen, toPause: null)
@@ -30,19 +31,30 @@ namespace Ship_Game.GameScreens.Armory
         {
             public readonly TroopDesign Design;
             readonly bool CanBuild;
+            readonly Empire Player;
+            string Strength;
+            float StrengthWidth;
+            string Kind;
 
-            public SavedDesignItem(TroopDesign design, bool canBuild)
+            public SavedDesignItem(TroopDesign design, bool canBuild, Empire player)
             {
                 Design = design;
                 CanBuild = canBuild;
+                Player = player;
             }
 
             public override void Draw(SpriteBatch batch, DrawTimes elapsed)
             {
                 base.Draw(batch, elapsed);
                 batch.DrawString(Fonts.Arial12Bold, Design.Name, X + 6, Y + 4, CanBuild ? Colors.Cream : Color.Gray);
-                string kind = Design.IsPlayerDesign ? Design.Troop : $"{Design.Troop}  {Localizer.Token(GameText.ReservedDesignNameLabel)}";
-                batch.DrawString(Fonts.Arial8Bold, kind, X + 8, Y + 20, Design.IsPlayerDesign ? Color.Green : Color.IndianRed);
+                if (Kind == null)
+                {
+                    Strength = ArmoryLoadScreen.StrengthText(Design, Player);
+                    StrengthWidth = Strength.Length > 0 ? Fonts.Arial8Bold.TextWidth(Strength) + ArmoryLoadScreen.StrengthGap : 0f;
+                    Kind = Design.IsPlayerDesign ? Design.Troop : $"{Design.Troop}  {Localizer.Token(GameText.ReservedDesignNameLabel)}";
+                }
+                batch.DrawString(Fonts.Arial8Bold, Strength, X + 8, Y + 20, Color.Orange);
+                batch.DrawString(Fonts.Arial8Bold, Kind, X + 8 + StrengthWidth, Y + 20, Design.IsPlayerDesign ? Color.Green : Color.IndianRed);
             }
         }
 
@@ -65,6 +77,8 @@ namespace Ship_Game.GameScreens.Armory
             ShowSimilar(NameEntry.Text);
 
             ButtonSmall(background.Right - 88, NameEntry.Y - 2, GameText.Save, b => TrySave());
+            Overlay = Add(new TroopInfoOverlayComponent(this, Screen.ParentUniverse.UState));
+            Designs.OnHovered = item => Overlay.ShowToLeftOf(item?.Pos ?? Vector2.Zero, item?.Design);
             base.LoadContent();
         }
 
@@ -77,7 +91,7 @@ namespace Ship_Game.GameScreens.Armory
             var items = new Array<SavedDesignItem>();
             foreach (TroopDesign design in ResourceManager.TroopDesigns)
                 if (ListsAsSimilar(design, Screen.Editor.Body.Name, Screen.Player, filter))
-                    items.Add(new SavedDesignItem(design, Screen.Player.CanBuildTroopDesign(design)));
+                    items.Add(new SavedDesignItem(design, Screen.Player.CanBuildTroopDesign(design), Screen.Player));
             items.Sort(i => i.Design.Name);
             Designs.SetItems(items);
         }

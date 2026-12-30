@@ -249,26 +249,6 @@ public class TroopBuildListTests : StarDriveTest
                         mixed.LoadoutSummary(4, vehicles: true));
     }
 
-    [TestMethod]
-    public void ALoadoutLongerThanItsRowIsCutToFitItWithDots()
-    {
-        ColonyScreen screen = TroopsTab();
-        BuildableListItem row = Rows(List(screen).AllEntries[0]).First(r => r.TroopDesign != null);
-        string full = (string)typeof(BuildableListItem).GetField("TroopLoadout", Private).GetValue(row);
-        Assert.IsTrue(full.Length > 10, "setup: a loadout line");
-        float TextWidth() => (float)typeof(BuildableListItem).GetProperty("TextWidth", Private).GetValue(row);
-
-        row.Width = 2000f;
-        Assert.AreEqual(full, row.TroopLoadoutShown, "a line with room shows whole");
-        row.Width = 0f;
-        float iconAndPrice = -TextWidth();
-        row.Width = iconAndPrice + Fonts.Arial8Bold.TextWidth(full) / 2f;
-        string cut = row.TroopLoadoutShown;
-        StringAssert.EndsWith(cut, "...", "a longer one is cut and ends in dots");
-        Assert.IsTrue(Fonts.Arial8Bold.TextWidth(cut) <= TextWidth() - 8f, "so it never runs into the price");
-        StringAssert.StartsWith(full, cut.Substring(0, cut.Length - 3), "keeping its start");
-    }
-
     ColonyScreen TroopsTab()
     {
         Assert.IsTrue(Homeworld.CanBuildInfantry, "setup: the homeworld trains troops");

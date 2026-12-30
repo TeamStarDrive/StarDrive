@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework.Graphics;
 using Color = Microsoft.Xna.Framework.Color;
 using SDGraphics;
+using Ship_Game.GameScreens.Armory;
 using Ship_Game.GameScreens.ShipDesign;
 using Ship_Game.Graphics;
 using Ship_Game.Universe;
@@ -61,6 +62,7 @@ namespace Ship_Game
 
         AssignLaborComponent AssignLabor;
         readonly ShipInfoOverlayComponent ShipInfoOverlay;
+        readonly TroopInfoOverlayComponent TroopInfoOverlay;
         readonly GovernorDetailsComponent GovernorDetails;
 
         object DetailInfo;
@@ -319,6 +321,7 @@ namespace Ship_Game
             }
 
             ShipInfoOverlay = Add(new ShipInfoOverlayComponent(this, Universe));
+            TroopInfoOverlay = Add(new TroopInfoOverlayComponent(this, Universe));
             P.RefreshBuildingsWeCanBuildHere();
             Vector2 detailsVector = new Vector2(PFacilities.Rect.X + 15, PFacilities.Rect.Y + 35);
             CreateTradeDetails(detailsVector);

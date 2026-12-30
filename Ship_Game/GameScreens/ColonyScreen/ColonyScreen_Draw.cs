@@ -708,7 +708,7 @@ namespace Ship_Game
                 batch.DrawString(Font12, t.Design, bCursor, Color.Orange);
                 bCursor.Y += Font12.LineSpacing + 2;
             }
-            string strength = t.StrengthFor(P.Owner).String(1);
+            string strength = t.StrDisplayFor(P.Owner);
 
             DrawMultiLine(ref bCursor, t.Description);
             DrawTitledLine(ref bCursor, GameText.Strength, strength);

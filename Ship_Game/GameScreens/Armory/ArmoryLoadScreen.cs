@@ -15,6 +15,7 @@ namespace Ship_Game.GameScreens.Armory
         UITextEntry Filter;
         string DefaultFilterText;
         ScrollList<LoadItem> Designs;
+        TroopInfoOverlayComponent Overlay;
         TroopDesign Selected;
         const int MessageWidth = 540;
 
@@ -32,6 +33,9 @@ namespace Ship_Game.GameScreens.Armory
             public readonly TroopDesign Design;
             public readonly bool CanBuild;
             readonly GameText? WhyNot;
+            string Strength;
+            float StrengthWidth;
+            string Kind;
 
             public LoadItem(ArmoryLoadScreen screen, string header) : base(header)
             {
@@ -54,12 +58,26 @@ namespace Ship_Game.GameScreens.Armory
                 if (Design == null)
                     return;
                 batch.DrawString(Fonts.Arial12Bold, Design.Name, X + 10, Y + 4, CanBuild ? Screen.Screen.Player.EmpireColor : Color.Gray);
-                string kind = Design.IsPlayerDesign ? Localizer.Token(GameText.TroopDesignYours) : Localizer.Token(GameText.TroopDesignPremade);
-                if (WhyNot is GameText why)
-                    kind += "  " + Localizer.Token(why);
-                batch.DrawString(Fonts.Arial8Bold, kind, X + 12, Y + 20, Color.DarkGray);
+                if (Kind == null)
+                {
+                    Strength = StrengthText(Design, Screen.Screen.Player);
+                    StrengthWidth = Strength.Length > 0 ? Fonts.Arial8Bold.TextWidth(Strength) + StrengthGap : 0f;
+                    Kind = Design.IsPlayerDesign ? Localizer.Token(GameText.TroopDesignYours) : Localizer.Token(GameText.TroopDesignPremade);
+                    if (WhyNot is GameText why)
+                        Kind += "  " + Localizer.Token(why);
+                }
+                batch.DrawString(Fonts.Arial8Bold, Strength, X + 12, Y + 20, Color.Orange);
+                batch.DrawString(Fonts.Arial8Bold, Kind, X + 12 + StrengthWidth, Y + 20, Color.DarkGray);
             }
         }
+
+        internal const float StrengthGap = 8f;
+
+        // a design's strength for the player, as the colony's build list shows it (4059)
+        internal static string StrengthText(TroopDesign design, Empire player)
+            => ResourceManager.TryCreateTroop(design, player, out Troop sample)
+                ? string.Format(Localizer.Token(GameText.ShipStrengthShort), sample.StrDisplayFor(player))
+                : "";
 
         public override void LoadContent()
         {
@@ -90,6 +108,8 @@ namespace Ship_Game.GameScreens.Armory
             };
 
             ButtonSmall(listRect.Right - 88, Filter.Y - 2, GameText.Load, b => LoadSelected());
+            Overlay = Add(new TroopInfoOverlayComponent(this, Screen.ParentUniverse.UState));
+            Designs.OnHovered = item => Overlay.ShowToLeftOf(item?.Pos ?? Vector2.Zero, item?.Design);
             Fill(null);
             base.LoadContent();
         }

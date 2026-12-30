@@ -205,7 +205,7 @@ namespace Ship_Game
             DysonSwarmProdBoost.Visible       = true;
             DysonSwarmPanel.Visible           = true;
             DysonSwarmStartButton.Visible = !P.System.HasDysonSwarm && P.OwnerIsPlayer;
-            DysonSwarmKillButton.Visible  = P.System.HasDysonSwarm && P.OwnerIsPlayer && !ShipInfoOverlay.Visible;
+            DysonSwarmKillButton.Visible  = P.System.HasDysonSwarm && P.OwnerIsPlayer && !ShipInfoOverlay.Visible && !TroopInfoOverlay.Visible;
             DysonSwarmOverclock.Visible   = P.System.EmpireOwnsDysonSwarm(Player) && Player.data.Traits.DysonSwarmMaxOverclock > 0;
             DysonSwarmStatus.Visible = P.System.HasDysonSwarm;
             if (P.System.HasDysonSwarm)

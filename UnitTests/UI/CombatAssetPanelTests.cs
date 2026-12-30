@@ -164,7 +164,7 @@ public class CombatAssetPanelTests : StarDriveTest
         Assert.IsNotNull(inSpace, "the squad in orbit is on the Space tab");
         Assert.AreEqual(1, screen.AssetListForTesting.NumEntries, "and only it");
         Assert.AreEqual(troopShip.VanityName, inSpace.Note, "its row names its ship");
-        Assert.AreEqual($"{Localizer.Token(GameText.Level)} {aboard.Level}   {Localizer.Token(GameText.Strength)} {aboard.Strength.String(1)}",
+        Assert.AreEqual($"{Localizer.Token(GameText.Level)} {aboard.Level}   {Localizer.Token(GameText.Strength)} {aboard.StrDisplay}",
                         inSpace.Details, "and gives its level and strength");
         Assert.AreEqual(Localizer.Token(GameText.LandSquad), inSpace.Action.Text.Text, "and its button lands it");
 

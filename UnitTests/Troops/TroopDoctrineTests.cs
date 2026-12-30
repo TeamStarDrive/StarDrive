@@ -643,7 +643,7 @@ public class TroopDoctrineTests : StarDriveTest
         Assert.IsTrue(screen.StatsListForTesting.AllEntries.Any(e => e.NoteForTesting == Localizer.Token(GameText.ResolveRefitsNothing)),
                       "the Statistics say the shares refit nothing (3645)");
         Assert.IsTrue(ResourceManager.GetTroopTemplate(TroopDoctrineScreen.KindPictureBody(Player, GroundMount.Airborne), out Troop airborne)
-                      && screen.KindPictureForTesting(GroundMount.Airborne)?.Name == airborne.IconTexture.Name, "the tab shows the race's own pictures (3644)");
+                      && screen.KindPictureForTesting(GroundMount.Airborne) == airborne.Name, "the tab shows the race's own pictures (3644)");
 
         ScrollList<DoctrineDesignItem> list = screen.DesignPanelForTesting.List;
         var flat = new Array<ScrollListItemBase>();

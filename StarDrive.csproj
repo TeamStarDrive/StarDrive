@@ -620,6 +620,7 @@
     <Compile Include="Ship_Game\GameScreens\Armory\ArmoryScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\BuildingWeaponsScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\Armory\TroopDoctrineScreen.cs" />
+    <Compile Include="Ship_Game\GameScreens\Armory\TroopInfoOverlayComponent.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\ShipDesignLoadScreen.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\ModuleSelection.cs" />
     <Compile Include="Ship_Game\GameScreens\ShipDesign\ShipDesignScreen.CategoryDropDown.cs" />
@@ -881,6 +882,7 @@
     <Compile Include="Ship_Game\Troops\TroopDesignEditor.cs" />
     <Compile Include="Ship_Game\Troops\TroopModuleChoice.cs" />
     <Compile Include="Ship_Game\Troops\TroopPaint.cs" />
+    <Compile Include="Ship_Game\Troops\TroopPicture.cs" />
     <Compile Include="Ship_Game\Troops\GroundFight.cs" />
     <Compile Include="Ship_Game\Troops\AirDefense.cs" />
     <Compile Include="Ship_Game\Troops\GroundField.cs" />
