@@ -709,7 +709,7 @@ namespace Ship_Game.GameScreens.Armory
             if (Editor.Changed && Editor.IsValid)
             {
                 MakeMessageBox(this, OpenSave, Start, GameText.TroopDesignUnsavedReplace,
-                               Localizer.Token(GameText.Save), Localizer.Token(GameText.DiscardTroopDesign));
+                               Localizer.Token(GameText.Save), Localizer.Token(GameText.DiscardTroopDesign), ButtonStyle.Medium);
                 return;
             }
             Start();
@@ -1384,7 +1384,7 @@ namespace Ship_Game.GameScreens.Armory
             GameText question = buildings && doctrine ? GameText.ArmoryChangesNotExecuted
                               : buildings ? GameText.BuildingWeaponsNotExecuted : GameText.DoctrineNotExecuted;
             MakeMessageBox(this, ExecuteAndLeave, Leave, question,
-                           Localizer.Token(GameText.ExecuteBuildingWeapons), Localizer.Token(GameText.DiscardTroopDesign));
+                           Localizer.Token(GameText.ExecuteBuildingWeapons), Localizer.Token(GameText.DiscardTroopDesign), ButtonStyle.Medium);
         }
 
         void ExecuteAndLeave()

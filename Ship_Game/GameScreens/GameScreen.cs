@@ -561,9 +561,10 @@ namespace Ship_Game
             ScreenManager.SpriteBatch.DrawString(font, text, posOnScreen, textColor, rotation, Vector2.Zero, textScale);
         }
 
-        public void MakeMessageBox(GameScreen screen, Action accepted, Action cancelled, GameText message, string okText, string cancelledText)
+        public void MakeMessageBox(GameScreen screen, Action accepted, Action cancelled, GameText message, string okText, string cancelledText,
+                                   ButtonStyle buttonStyle = ButtonStyle.Small)
         {
-            ScreenManager.AddScreen(new MessageBoxScreen(screen, message, okText, cancelledText)
+            ScreenManager.AddScreen(new MessageBoxScreen(screen, message, okText, cancelledText, buttonStyle)
             {
                 Accepted = accepted,
                 Cancelled = cancelled,

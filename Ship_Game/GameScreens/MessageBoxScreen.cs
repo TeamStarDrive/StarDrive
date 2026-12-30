@@ -36,8 +36,8 @@ namespace Ship_Game
         {
         }
 
-        public MessageBoxScreen(GameScreen parent, GameText message, string okText, string cancelText)
-            : this(parent, Localizer.Token(message), okText, cancelText)
+        public MessageBoxScreen(GameScreen parent, GameText message, string okText, string cancelText, ButtonStyle buttonStyle = ButtonStyle.Small)
+            : this(parent, Localizer.Token(message), okText, cancelText, buttonStyle: buttonStyle)
         {
         }
 
@@ -50,7 +50,8 @@ namespace Ship_Game
         }
 
         public MessageBoxScreen(GameScreen parent, string message, string okText, string cancelText,
-                                MessageBoxButtons buttons = MessageBoxButtons.Default, int width = 270)
+                                MessageBoxButtons buttons = MessageBoxButtons.Default, int width = 270,
+                                ButtonStyle buttonStyle = ButtonStyle.Small)
             : base(parent, toPause: parent as UniverseScreen /*only pause if message box is shown on top of universe*/)
         {
             Original = message;
@@ -58,11 +59,12 @@ namespace Ship_Game
             IsPopup = true;
             TransitionOnTime = 0.25f;
             TransitionOffTime = 0.25f;
-            BoxWidth = width;
 
-            Ok = ButtonSmall(0f, 0f, okText, click: OnOkClicked);
+            Ok = Button(buttonStyle, Vector2.Zero, okText, OnOkClicked);
             if (buttons == MessageBoxButtons.Default)
-                Cancel = ButtonSmall(0f, 0f, cancelText, click: OnCancelClicked);
+                Cancel = Button(buttonStyle, Vector2.Zero, cancelText, OnCancelClicked);
+            // wide enough for its buttons side by side (4063)
+            BoxWidth = Math.Max(width, (int)(Ok.Width + (Cancel?.Width ?? 0f)) + 30);
         }
 
         public override void Draw(SpriteBatch batch, DrawTimes elapsed)
@@ -76,8 +78,8 @@ namespace Ship_Game
 
             var textPosition = new Vector2(r.X + r.Width / 2 - Fonts.Arial12Bold.MeasureString(Message).X / 2f, r.Y + 10);
 
-            Ok.SetAbsPos(     r.X + r.Width / 2 + 5,  r.Y + r.Height - 28);
-            Cancel?.SetAbsPos(r.X + r.Width / 2 - 73, r.Y + r.Height - 28);
+            Ok.SetAbsPos(r.X + r.Width / 2 + 5, r.Y + r.Height - 28);
+            Cancel?.SetAbsPos(r.X + r.Width / 2 - 5 - Cancel.Width, r.Y + r.Height - 28);
 
             batch.SafeBegin();
             batch.FillRectangle(r, Color.Black);
