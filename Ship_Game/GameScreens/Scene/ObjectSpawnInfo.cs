@@ -24,10 +24,19 @@ namespace Ship_Game.GameScreens.Scene
         /// </summary>
         [StarData] public string[] Hulls;
         /// <summary>
-        /// Above 0, a model cut into sections is built one section at a time, its core first,
-        /// each in this many seconds, the next always touching what is built
+        /// Above 0, a model cut into sections is built section by section, its core first,
+        /// each section but the core in this many seconds, each next one touching one already started
         /// </summary>
         [StarData] public float SectionSeconds;
+        /// <summary>
+        /// The core's seconds; left out, SectionSeconds (4066)
+        /// </summary>
+        [StarData] public float CoreSeconds;
+        /// <summary>
+        /// Seconds from one section's start to the next one's, the core's included, so several can be built at once;
+        /// left out, SectionSeconds, one after the other (4066)
+        /// </summary>
+        [StarData] public float SectionGap;
         /// <summary>
         /// Degrees a second it turns about its own up axis
         /// </summary>

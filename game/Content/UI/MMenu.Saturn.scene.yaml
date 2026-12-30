@@ -37,8 +37,11 @@ WaveGap: 10
 # An object listed under Objects can also have:
 #  Hulls: [Terran/Terran_Station, ...]  # one of these hulls at random, by the HullName in its .hull file,
 #                                       # in place of Type (Type is kept if none is found)
-#  SectionSeconds: 10        # a model cut into hull sections is built one section at a time, its core first,
-#                            # each in this many seconds, the next always touching what is built
+#  SectionSeconds: 30        # a model cut into hull sections is built section by section, its core first,
+#                            # each section but the core in this many seconds, each touching one already started
+#  CoreSeconds: 60           # the core's seconds (left out, SectionSeconds)
+#  SectionGap: 10            # seconds from one section's start to the next one's, so several build at once
+#                            # (left out, SectionSeconds: one after the other)
 #  Spin: 1.5                 # degrees a second it turns about its own up axis
 Groups:
   
@@ -61,7 +64,7 @@ Groups:
       - [ForwardCoast, [30]]
       - [WarpingOut, [1]]
     Objects:
-      - { Type: station, Hulls: [Terran/Terran_Station, Cordrazine/Cordrazine_Station, Draylok/Draylok_Station, Kulrathi/Kulrathi_Station, Opteris/Opteris_Station, Pollops/Pollops_Station, Ralyeh/Ralyeh_Station, Vulfen/Vulfen_Station], SectionSeconds: 10, Spin: 1.5, Scale: 1, Speed: 0, Position: [-900, 100, 2400], Rotation: [-50, 0, 15] }
+      - { Type: station, Hulls: [Terran/Terran_Station, Cordrazine/Cordrazine_Station, Draylok/Draylok_Station, Kulrathi/Kulrathi_Station, Opteris/Opteris_Station, Pollops/Pollops_Station, Ralyeh/Ralyeh_Station, Vulfen/Vulfen_Station], SectionSeconds: 30, CoreSeconds: 60, SectionGap: 10, Spin: 1.5, Scale: 1, Speed: 0, Position: [-900, 100, 2400], Rotation: [-50, 0, 15] }
 
   # the waves all fly the same heading, from top left to bottom right, toward the camera
   - Group:

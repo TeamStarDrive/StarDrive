@@ -61,18 +61,19 @@ namespace Ship_Game.GameScreens.Scene
         // degrees it has turned about its own up axis
         float SpinDegrees;
 
-        // seconds between the repairs that each set off a run of flashes on the section being built
-        const float SectionRepairGap = 1f;
+        // flashes a second on each section being built, evenly spaced: three quarters of the run a repair sets off in the game each second (4067)
+        const float SectionFlashesPerSecond = Ship.RepairFlashes * 0.75f;
+        const float SectionFlashGap = 1f / SectionFlashesPerSecond;
 
         // each section's share built, the model's PartShown while it builds; null once whole or for a model not built
         float[] SectionsShown;
         uint SectionsBuilt; // a bit each
-        int SectionBuilding = -1;
-        public bool BuildingSections => SectionBuilding >= 0;
-        float SectionTime;
-        float NextRepair;
-        int FlashesLeft;
-        float NextFlash;
+        uint SectionsStarted;
+        public bool BuildingSections => SectionsShown != null;
+        float BuildTime;
+        float NextStart;
+        float[] SectionStarts;
+        float[] NextFlashes;
 
         public SceneObj(SceneInstance scene, ObjectSpawnInfo spawn)
         {
@@ -249,97 +250,100 @@ namespace Ship_Game.GameScreens.Scene
             return found.Count == 0 ? null : found[random.InRange(found.Count)];
         }
 
-        // a model cut into sections starts with nothing built, its core to be built first and then the rest, one at a time
+        // a model cut into sections starts with nothing built, its core started first and each next section SectionGap later (4066)
         void StartBuilding()
         {
             SectionsShown = null;
-            SectionBuilding = -1;
             SO.InsidesBare = false;
             if (Spawn.SectionSeconds <= 0f || Hull == null || Hull.NumParts < 2)
                 return;
 
             int numParts = Math.Min(Hull.NumParts, StaticMesh.MaxParts);
             SectionsShown = new float[numParts];
+            SectionStarts = new float[numParts];
+            NextFlashes = new float[numParts];
             SectionsBuilt = 0u;
             for (int part = 0; part < numParts; ++part)
                 if (!Hull.GetPartBounds(part, out _, out _, out _))
                     SectionsBuilt |= 1u << part; // a section number the model has no section for
+            if ((SectionsBuilt & 1u) != 0)
+                SectionsShown[0] = 1f;
+            SectionsStarted = SectionsBuilt;
             SO.PartShown = SectionsShown;
             SO.InsidesBare = true;
-            if ((SectionsBuilt & 1u) == 0)
-            {
-                BeginSection(0);
-                return;
-            }
-            SectionsShown[0] = 1f;
-            NextSection();
+            BuildTime = 0f;
+            NextStart = 0f;
+            StartDueSections();
         }
 
-        void BeginSection(int part)
+        float SectionGap => Spawn.SectionGap > 0f ? Spawn.SectionGap : Spawn.SectionSeconds;
+        float SecondsOf(int part) => part == 0 && Spawn.CoreSeconds > 0f ? Spawn.CoreSeconds : Spawn.SectionSeconds;
+
+        void StartDueSections()
         {
-            SectionBuilding = part;
-            SectionTime = 0f;
-            NextRepair = 0f;
-            FlashesLeft = 0;
+            while (BuildTime >= NextStart && NextSection() is int part and >= 0)
+            {
+                SectionsStarted |= 1u << part;
+                SectionStarts[part] = NextStart;
+                NextFlashes[part] = Scene.Random.Float(0f, SectionFlashGap); // each section at its own point in the rhythm
+                NextStart += SectionGap;
+            }
         }
 
-        // the next section to build, at random among those touching what is built; the model whole once none is left
-        void NextSection()
+        // the core first, then a section at random among those touching one already started; -1 once all are started
+        int NextSection()
         {
             int numParts = SectionsShown.Length;
+            if ((SectionsStarted & 1u) == 0)
+                return 0;
             uint[] links = Hull.PartLinks;
             bool linked = links?.Length == numParts;
             Span<int> next = stackalloc int[numParts];
             int count = 0;
             for (int part = 1; part < numParts; ++part)
-                if ((SectionsBuilt & 1u << part) == 0 && (!linked || (links[part] & SectionsBuilt) != 0))
+                if ((SectionsStarted & 1u << part) == 0 && (!linked || (links[part] & SectionsStarted) != 0))
                     next[count++] = part;
             for (int part = 1; count == 0 && part < numParts; ++part)
-                if ((SectionsBuilt & 1u << part) == 0)
+                if ((SectionsStarted & 1u << part) == 0)
                     next[count++] = part;
-
-            if (count > 0)
-            {
-                BeginSection(next[Scene.Random.InRange(count)]);
-                return;
-            }
-            SectionBuilding = -1;
-            SectionsShown = null;
-            SO.PartShown = null;
+            return count > 0 ? next[Scene.Random.InRange(count)] : -1;
         }
 
         void UpdateSections(float dt)
         {
-            if (SectionBuilding < 0 || dt <= 0f)
+            if (SectionsShown == null || dt <= 0f)
                 return;
-            SectionTime += dt;
-            float share = SectionTime / Spawn.SectionSeconds;
-            if (share < 1f)
+            BuildTime += dt;
+            StartDueSections();
+            int numParts = SectionsShown.Length;
+            for (int part = 0; part < numParts; ++part)
             {
-                SectionsShown[SectionBuilding] = share;
-                UpdateRepairFlashes(dt);
-                return;
+                uint bit = 1u << part;
+                if ((SectionsStarted & bit) == 0 || (SectionsBuilt & bit) != 0)
+                    continue;
+                float share = (BuildTime - SectionStarts[part]) / SecondsOf(part);
+                if (share >= 1f)
+                {
+                    SectionsShown[part] = 1f;
+                    SectionsBuilt |= bit;
+                    continue;
+                }
+                SectionsShown[part] = Math.Max(share, 0f);
+                UpdateSectionFlashes(part, dt);
             }
-            SectionsShown[SectionBuilding] = 1f;
-            SectionsBuilt |= 1u << SectionBuilding;
-            NextSection();
+            uint all = numParts >= 32 ? uint.MaxValue : (1u << numParts) - 1u;
+            if ((SectionsBuilt & all) == all)
+            {
+                SectionsShown = null;
+                SO.PartShown = null;
+            }
         }
 
-        // a repair every SectionRepairGap seconds sets off a run of flashes on the section being built, as a repair under a lost section does in the game
-        void UpdateRepairFlashes(float dt)
+        // a flash every SectionFlashGap seconds on each section being built, the game's repair flashes, steady (4067)
+        void UpdateSectionFlashes(int part, float dt)
         {
-            NextRepair -= dt;
-            if (NextRepair <= 0f)
-            {
-                NextRepair += SectionRepairGap;
-                FlashesLeft = Ship.RepairFlashes;
-                NextFlash = 0f;
-            }
-            for (NextFlash -= dt; NextFlash <= 0f && FlashesLeft > 0; NextFlash += Ship.RepairFlashGap)
-            {
-                --FlashesLeft;
-                RepairFlash(SectionBuilding);
-            }
+            for (NextFlashes[part] -= dt; NextFlashes[part] <= 0f; NextFlashes[part] += SectionFlashGap)
+                RepairFlash(part);
         }
 
         void RepairFlash(int part)
