@@ -321,7 +321,7 @@ namespace Ship_Game
             }
 
             ShipInfoOverlay = Add(new ShipInfoOverlayComponent(this, Universe));
-            TroopInfoOverlay = Add(new TroopInfoOverlayComponent(this, Universe));
+            TroopInfoOverlay = Add(new TroopInfoOverlayComponent(this, Universe, () => P.Owner));
             P.RefreshBuildingsWeCanBuildHere();
             Vector2 detailsVector = new Vector2(PFacilities.Rect.X + 15, PFacilities.Rect.Y + 35);
             CreateTradeDetails(detailsVector);

@@ -171,11 +171,16 @@ namespace Ship_Game
         public SubTexture PicturePaint(string texture)
         {
             SubTexture picture = texture.IsEmpty() ? null : ResourceManager.TextureOrNull(texture);
-            if (picture == null)
-                return null;
+            return picture == null ? null : PicturePaint(picture, PaintFolderOf(texture));
+        }
+
+        public SubTexture PicturePaint(SubTexture picture, string folder)
+            => picture == null ? null : PaintIn(ref PicturesPaint, ResourceManager.RootContent, "Pictures")?.Of(picture, folder);
+
+        public static string PaintFolderOf(string texture)
+        {
             string folder = Path.GetDirectoryName(texture).NormalizedFilePath();
-            return PaintIn(ref PicturesPaint, ResourceManager.RootContent, "Pictures")
-                ?.Of(picture, folder.IsEmpty() ? "Textures" : "Textures/" + folder);
+            return folder.IsEmpty() ? "Textures" : "Textures/" + folder;
         }
 
         SubTexture GetAnimation(string name)

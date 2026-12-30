@@ -29,6 +29,10 @@ namespace Ship_Game
         // The non-visible state of the Universe
         public readonly UniverseState UState;
 
+        // the troop figures every screen of this game draws, cropped once (4069)
+        TroopPicture TroopPicturesKept;
+        public TroopPicture TroopPictures => TroopPicturesKept ??= new(UState);
+
         public string StarDateString => UState.StarDate.StarDateString();
         // real seconds played unpaused since the last save: an autosave comes once they reach AutoSaveFreq, so a paused game makes none
         float PlayedSinceSave;

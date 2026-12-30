@@ -96,7 +96,7 @@ namespace Ship_Game.GameScreens.Armory
         {
             ParentUniverse = universe;
             EmpireUI = empireUI;
-            Pictures = new TroopPicture(universe.UState);
+            Pictures = universe.TroopPictures;
             Name = "ArmoryScreen";
             TransitionOnTime = 0.5f;
             Editor = new TroopDesignEditor(universe.Player);

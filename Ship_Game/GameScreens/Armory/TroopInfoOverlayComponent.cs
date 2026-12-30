@@ -17,7 +17,8 @@ namespace Ship_Game.GameScreens.Armory
         readonly UniverseState Universe;
         readonly TroopPicture Pictures;
         readonly bool LowRes;
-        Empire Player => Universe.Player;
+        readonly Func<Empire> OwnerOf;
+        Empire Owner => OwnerOf?.Invoke() ?? Universe.Player;
 
         readonly struct Line
         {
@@ -36,6 +37,7 @@ namespace Ship_Game.GameScreens.Armory
         }
 
         TroopDesign Shown;
+        Empire ShownFor;
         Troop Sample;
         Color? Paint;
         string Title;
@@ -54,13 +56,15 @@ namespace Ship_Game.GameScreens.Armory
         float EquipmentTop;
         Menu2 Frame;
 
-        public TroopInfoOverlayComponent(GameScreen screen, UniverseState universe)
+        // owner: the empire the designs are rated and costed for, the player's when left out (4070)
+        public TroopInfoOverlayComponent(GameScreen screen, UniverseState universe, Func<Empire> owner = null)
         {
             Visible = false;
             Screen = screen;
             Universe = universe;
+            OwnerOf = owner;
             LowRes = screen.LowRes;
-            Pictures = new TroopPicture(universe);
+            Pictures = universe.Screen.TroopPictures;
         }
 
         float SizeOf() => Math.Max(LowRes ? 272 : 340, (Screen.ScreenWidth * 0.16f).RoundTo10());
@@ -96,14 +100,16 @@ namespace Ship_Game.GameScreens.Armory
 
         bool Prepare(TroopDesign design)
         {
-            if (design == Shown && Sample != null)
+            Empire owner = Owner;
+            if (design == Shown && owner == ShownFor && Sample != null)
                 return true;
-            if (!ResourceManager.TryCreateTroop(design, Player, out Troop sample))
+            if (!ResourceManager.TryCreateTroop(design, owner, out Troop sample))
                 return false;
             Shown = design;
+            ShownFor = owner;
             Sample = sample;
-            Paint = design.PaintColor(Player);
-            string body = sample.DisplayNameEmpire(Player);
+            Paint = design.PaintColor(owner);
+            string body = sample.DisplayNameEmpire(owner);
             Title = design.IsAutomatic ? Localizer.Token(GameText.TroopBestLoadoutRow) : design.IsPremade ? body : design.Name;
             Subtitle = design.IsPlayerDesign ? $"{body}, {Localizer.Token(GameText.TroopDesignYours)}"
                      : design.IsAutomatic ? body
@@ -111,7 +117,7 @@ namespace Ship_Game.GameScreens.Armory
 
             Lines.Clear();
             Lines.Add(new(Localizer.Token(GameText.Strength), sample.StrDisplay, Color.Orange, "UI/icon_troop"));
-            Lines.Add(new(Localizer.Token(GameText.GroundDpsSoftHard), sample.GroundDamagePerSecondText(Player, 1), Color.OrangeRed, "UI/icon_offense"));
+            Lines.Add(new(Localizer.Token(GameText.GroundDpsSoftHard), sample.GroundDamagePerSecondText(owner, 1), Color.OrangeRed, "UI/icon_offense"));
             Lines.Add(new(Localizer.Token(GameText.TroopUnits),
                           string.Format(Localizer.Token(GameText.TroopUnitsOfHP), sample.TotalUnits, sample.UnitMaxHP.String(0)),
                           Color.CadetBlue, "UI/icon_shield"));
@@ -130,7 +136,7 @@ namespace Ship_Game.GameScreens.Armory
                           ResourceManager.TroopDesignCannotMove(design) ? Color.IndianRed : Color.LightGreen));
             if (RangeOf(design, sample) is { } range)
                 Lines.Add(new(Localizer.Token(GameText.Range), range, Color.LightGreen));
-            Lines.Add(new(Localizer.Token(GameText.ProductionCost), Player.TroopDesignActualCost(design).String(1), Color.Khaki));
+            Lines.Add(new(Localizer.Token(GameText.ProductionCost), owner.TroopDesignActualCost(design).String(1), Color.Khaki));
 
             Teams.Clear();
             for (int f = 0; f < sample.Figures; ++f)
