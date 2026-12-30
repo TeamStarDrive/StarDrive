@@ -27,7 +27,7 @@ namespace Ship_Game.AI
                 return false;
 
             Vector2 target = goal.TargetPlanet.Position;
-            Vector2 thrust = goal.GetThrustTarget(target, Owner.Position);
+            Vector2 thrust = goal.GetThrustTarget(target, Owner);
             if (thrust == target)
                 return false; // all detours consumed, fall through to normal orbit/thrust
 
@@ -382,7 +382,7 @@ namespace Ship_Game.AI
 
             if (goal.BuildPosition.OutsideRadius(Owner.Position, (Owner.CurrentVelocity *2).UpperBound(500)))
             {
-                ThrustOrWarpToPos(bg.GetThrustTarget(Owner.Position), timeStep);
+                ThrustOrWarpToPos(bg.GetThrustTarget(Owner), timeStep);
                 return;
             }
 
@@ -461,7 +461,7 @@ namespace Ship_Game.AI
 
             if (goal.BuildPosition.OutsideRadius(Owner.Position, (Owner.CurrentVelocity * 2).UpperBound(500)))
             {
-                ThrustOrWarpToPos(bg.GetThrustTarget(Owner.Position), timeStep);
+                ThrustOrWarpToPos(bg.GetThrustTarget(Owner), timeStep);
                 return;
             }
 
@@ -545,6 +545,7 @@ namespace Ship_Game.AI
         object ExploreDetourTarget;
         Vector2[] ExploreDetours;
         int ExploreDetourIndex;
+        int ExploreKeptDetour;
         Vector2 ExploreThrustTarget(object legTarget, Vector2 dest)
         {
             if (!ReferenceEquals(ExploreDetourTarget, legTarget))
@@ -552,8 +553,9 @@ namespace Ship_Game.AI
                 ExploreDetourTarget = legTarget;
                 ExploreDetours = GravityWellRouter.BuildDetours(Owner, Owner.Position, dest, MoveOrder.Regular);
                 ExploreDetourIndex = 0;
+                ExploreKeptDetour = 0;
             }
-            return GravityWellRouter.GetThrustTarget(ExploreDetours, ref ExploreDetourIndex, dest, Owner.Position);
+            return GravityWellRouter.GetThrustTarget(Owner, ExploreDetours, ref ExploreDetourIndex, ref ExploreKeptDetour, dest);
         }
 
         // Test seam for the explore gravity-well routing wrapper (see TestGravityWellRouter).
@@ -677,7 +679,7 @@ namespace Ship_Game.AI
 
                 // force the ship out of warp if we get too close
                 // this is a balance feature, measured from the landing spot and not from a detour on the way
-                Vector2 thrustTarget = goal.GetThrustTarget(landingSpot, Owner.Position);
+                Vector2 thrustTarget = goal.GetThrustTarget(landingSpot, Owner);
                 ThrustOrWarpToPos(thrustTarget, timeStep, warpExitDistance: thrustTarget == landingSpot ? Owner.WarpOutDistance : 0f);
                 LandTroopsViaSingleTransport(planet, landingSpot);
             }
@@ -1000,7 +1002,7 @@ namespace Ship_Game.AI
             else if (!Owner.IsInWarp && Owner.Position.InRadius(colony.Position, stopRange + Owner.GetMinDecelerationDistance(Owner.CurrentVelocity))) // braking at sublight in time to come to rest there
                 ReverseThrustUntilStopped(timeStep);
             else
-                ApproachToLand(timeStep, goal.GetThrustTarget(colony.Position, Owner.Position), colony.Position, stopRange, glideSpeed: 0f);
+                ApproachToLand(timeStep, goal.GetThrustTarget(colony.Position, Owner), colony.Position, stopRange, glideSpeed: 0f);
         }
 
         void DoLandOnPirateBase(FixedSimTime timeStep, ShipGoal goal)
@@ -1024,6 +1026,7 @@ namespace Ship_Game.AI
         ShipGoal ShipRouteGoal;
         Vector2[] ShipRouteDetours;
         int ShipRouteDetourIndex;
+        int ShipRouteKeptDetour;
         Vector2 ShipRouteLegEnd;
         ShipGoal ShipRoutePlannedFor;
         Vector2 ShipRoutePlannedAt;
@@ -1063,10 +1066,11 @@ namespace Ship_Game.AI
                 ShipRouteLegEnd = shipPos;
                 ShipRouteDetours = GravityWellRouter.BuildDetours(Owner, Owner.Position, shipPos, MoveOrder.Regular);
                 ShipRouteDetourIndex = 0;
+                ShipRouteKeptDetour = 0;
                 ++ShipRoutesPlanned;
             }
 
-            thrustTarget = GravityWellRouter.GetThrustTarget(ShipRouteDetours, ref ShipRouteDetourIndex, ShipRouteLegEnd, Owner.Position);
+            thrustTarget = GravityWellRouter.GetThrustTarget(Owner, ShipRouteDetours, ref ShipRouteDetourIndex, ref ShipRouteKeptDetour, ShipRouteLegEnd);
             return true;
         }
 

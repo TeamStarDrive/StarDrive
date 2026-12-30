@@ -395,6 +395,43 @@ public class TestGravityWellRouter : StarDriveTest
         AssertEqual(1f, 0f, theirs.GravityWellForEmpire(Player), "a trade partner's well does not hold our ships, so travel estimates skip it");
     }
 
+    [TestMethod]
+    public void AShipWithinReachOfADetourKeepsItWhileTheWayOnCutsThroughTheWellAndTurnsOncePastIt()
+    {
+        Planet enemy = AddDummyPlanetToEmpire(new Vector2(300_000f, 0f), Enemy);
+        enemy.System.SetExploredBy(Player);
+        Vector2 from = enemy.Position + new Vector2(-30_000f, 5_000f);
+        Vector2 dest = enemy.Position + new Vector2(30_000f, 5_000f);
+        Vector2[] detours = DetoursPast(enemy, 0.5f);
+        AssertEqual(2, detours.Length, "setup: the route brackets the well");
+
+        Scout.Position = detours[0] - from.DirectionToTarget(detours[0]) * 7_000f;
+        Assert.IsTrue(ClosestApproach(Scout.Position, detours[1], enemy.Position) < 10_000f, "setup: the shortcut to the next detour cuts through the well");
+        int index = 0, kept = 0;
+        AssertEqual(1f, detours[0], GravityWellRouter.GetThrustTarget(Scout, detours, ref index, ref kept, dest),
+                    "within reach of the detour the ship still flies to it, as the way on cuts through the well");
+
+        Scout.Position = detours[0] + detours[0].DirectionToTarget(detours[1]) * 1_000f;
+        AssertEqual(1f, detours[1], GravityWellRouter.GetThrustTarget(Scout, detours, ref index, ref kept, dest),
+                    "once past the detour the ship turns for the next one");
+    }
+
+    [TestMethod]
+    public void AShipWithinReachOfADetourWhoseWayOnIsClearTurnsForTheNextPointEarly()
+    {
+        Planet enemy = AddDummyPlanetToEmpire(new Vector2(300_000f, 0f), Enemy);
+        enemy.System.SetExploredBy(Player);
+        Vector2 dest = enemy.Position + new Vector2(30_000f, 5_000f);
+        Vector2[] detours = DetoursPast(enemy, 0.5f);
+        AssertEqual(2, detours.Length, "setup: the route brackets the well");
+
+        Scout.Position = detours[0] + new Vector2(-2_000f, 3_000f);
+        Assert.IsTrue(ClosestApproach(Scout.Position, detours[1], enemy.Position) > 11_000f, "setup: the shortcut to the next detour stays well out of the well");
+        int index = 0, kept = 0;
+        AssertEqual(1f, detours[1], GravityWellRouter.GetThrustTarget(Scout, detours, ref index, ref kept, dest),
+                    "within reach of the detour the ship turns for the next one when the way there is clear");
+    }
+
     static void SetWell(Planet p, float radius)
     {
         typeof(SolarSystemBody).GetProperty(nameof(SolarSystemBody.GravityWellRadius))!.SetValue(p, radius);
@@ -513,8 +550,8 @@ public class TestGravityWellRouter : StarDriveTest
 
                 // What the order-time router would return for this leg (Regular = non-combat move).
                 Vector2[] detours = GravityWellRouter.BuildDetours(Scout, Scout.Position, dest, MoveOrder.Regular);
-                int idx = 0;
-                Vector2 expected = GravityWellRouter.GetThrustTarget(detours, ref idx, dest, Scout.Position);
+                int idx = 0, kept = 0;
+                Vector2 expected = GravityWellRouter.GetThrustTarget(Scout, detours, ref idx, ref kept, dest);
 
                 var leg = new object();
                 AssertEqual(0.01f, expected, Scout.AI.TestExploreThrustTarget(leg, dest),

@@ -406,9 +406,10 @@ namespace Ship_Game.AI
             // Empty when straight line is clear or routing is disabled.
             [StarData] public Vector2[] Detours;
             [StarData] public int DetourIndex;
+            public int KeptDetour;
 
-            public Vector2 GetThrustTarget(Vector2 finalTarget, Vector2 shipPosition)
-                => GravityWellRouter.GetThrustTarget(Detours, ref DetourIndex, finalTarget, shipPosition);
+            public Vector2 GetThrustTarget(Vector2 finalTarget, Ship ship)
+                => GravityWellRouter.GetThrustTarget(ship, Detours, ref DetourIndex, ref KeptDetour, finalTarget);
 
             // If this is a Move Order, is it an Aggressive move?
             public bool HasAggressiveMoveOrder => (MoveOrder & MoveOrder.Aggressive) != 0;
@@ -525,6 +526,7 @@ namespace Ship_Game.AI
             // clear or routing is disabled. DetourIndex advances as the freighter passes each.
             [StarData] public Vector2[] Detours;
             [StarData] public int DetourIndex;
+            public int KeptDetour;
 
             bool SupplyingPlanet => ImportTo != null;
 
@@ -557,8 +559,8 @@ namespace Ship_Game.AI
                 Detours = GravityWellRouter.BuildDetours(freighter, freighter.Position, legTarget, MoveOrder.Regular);
             }
 
-            public Vector2 GetThrustTarget(Vector2 finalTarget, Vector2 shipPosition)
-                => GravityWellRouter.GetThrustTarget(Detours, ref DetourIndex, finalTarget, shipPosition);
+            public Vector2 GetThrustTarget(Vector2 finalTarget, Ship ship)
+                => GravityWellRouter.GetThrustTarget(ship, Detours, ref DetourIndex, ref KeptDetour, finalTarget);
 
             public void UnRegisterTrade(Ship freighter)
             {

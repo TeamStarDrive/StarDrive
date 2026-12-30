@@ -20,6 +20,7 @@ namespace Ship_Game.Commands.Goals
         // constructor passes each detour during execution.
         [StarData] public Vector2[] Detours;
         [StarData] public int DetourIndex;
+        public int KeptDetour;
 
         public override IShipDesign ToBuild => Build.Template;
         public override bool IsBuildingOrbitalFor(Planet planet) => TetherPlanet != null && TetherPlanet == planet;
@@ -86,7 +87,7 @@ namespace Ship_Game.Commands.Goals
             }
         }
 
-        public Vector2 GetThrustTarget(Vector2 shipPosition)
-            => GravityWellRouter.GetThrustTarget(Detours, ref DetourIndex, BuildPosition, shipPosition);
+        public Vector2 GetThrustTarget(Ship ship)
+            => GravityWellRouter.GetThrustTarget(ship, Detours, ref DetourIndex, ref KeptDetour, BuildPosition);
     }
 }

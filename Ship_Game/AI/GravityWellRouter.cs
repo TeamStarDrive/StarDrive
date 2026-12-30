@@ -60,10 +60,9 @@ public static class GravityWellRouter
     // Once the chain hits this, recursion bails out; reactive logic handles the rest.
     const int MaxTotalWaypoints = 8;
 
-    // Distance at which a ship is considered to have "passed" a detour waypoint
-    // and should switch to aiming at the next one. Chosen larger than the warp-drop
-    // threshold (~1500) so the ship keeps warp engaged through the swing-by instead
-    // of dropping out at every intermediate waypoint.
+    // Distance within which a ship switches from a detour waypoint to the next point when the way there
+    // is clear (4077). Chosen larger than the warp-drop threshold (~1500) so the ship keeps warp engaged
+    // through the swing-by; a detour kept because the way on is blocked costs a drop out of warp (4078).
     public const float DetourReachDistance = 7500f;
 
     static readonly Vector2[] Empty = Array.Empty<Vector2>();
@@ -72,21 +71,38 @@ public static class GravityWellRouter
     public static bool LogVerbose = false;
 
     // Walks the detour chain — returns the next point the ship should thrust toward,
-    // advancing past any detours already reached or that lie farther from the ship
+    // advancing past detours it may leave (CanPassDetour) or that lie farther from the ship
     // than the final target itself (the swing-by is no longer useful).
-    public static Vector2 GetThrustTarget(Vector2[] detours, ref int detourIndex, Vector2 finalTarget, Vector2 shipPosition)
+    // keptDetour is the caller's memory of a detour kept because its shortcut was blocked (4077)
+    public static Vector2 GetThrustTarget(Ship ship, Vector2[] detours, ref int detourIndex, ref int keptDetour, Vector2 finalTarget)
     {
         if (detours == null) return finalTarget;
-        float distToFinal = shipPosition.Distance(finalTarget);
+        float distToFinal = ship.Position.Distance(finalTarget);
         while (detourIndex < detours.Length)
         {
-            float distToDetour = shipPosition.Distance(detours[detourIndex]);
-            if (distToDetour < DetourReachDistance || distToDetour >= distToFinal)
+            float distToDetour = ship.Position.Distance(detours[detourIndex]);
+            if (distToDetour >= distToFinal
+                || distToDetour < DetourReachDistance && CanPassDetour(ship, detours, detourIndex, ref keptDetour, finalTarget))
                 ++detourIndex;
             else
                 break;
         }
         return detourIndex < detours.Length ? detours[detourIndex] : finalTarget;
+    }
+
+    // a detour within reach is passed if the way on is clear, checked once, or else once the ship is past it (4077)
+    static bool CanPassDetour(Ship ship, Vector2[] detours, int index, ref int keptDetour, Vector2 finalTarget)
+    {
+        Vector2 next = index + 1 < detours.Length ? detours[index + 1] : finalTarget;
+        if (keptDetour != index + 1)
+        {
+            if (IsSegmentClear(ship, ship.Position, finalTarget, ship.Position, next))
+                return true;
+            keptDetour = index + 1;
+        }
+
+        Vector2 detour = detours[index];
+        return (ship.Position - detour).Dot(next - detour) >= 0f;
     }
 
     // whether this ship's moves are routed at all
