@@ -82,7 +82,7 @@ Elements:
     Texture: MMenu/Saturn.png # Textures/MMenu/xxxx.png
     Color: [1.0,1.0,1.0] # default color
     Cover: true # fill the screen at the picture's aspect, cut off on the sides away from AxisAlign
-    CoverHeight: 1265 # on screens below 1440 high, the top 1265 rows fill the screen and the rest is cut off the bottom
+    CoverHeight: 2265 # on screens below 1440 high, the top 1265 rows fill the screen and the rest is cut off the bottom
     # Draw depth controls when the UI element is being drawn:
     # Foreground   -- draw 2D on top of 3D objects -- default value
     # Background   -- draw 2D behind 3D objects
@@ -95,7 +95,19 @@ Elements:
     # Examples: Center will perfectly center to parent
     #           BottomLeft will completely align to bottom left corner
     AxisAlign: TopRight
-
+    Children:
+      - Panel:
+        Name: Saturn_flare
+        Texture: MMenu/Saturn_flare.png
+        RelSize: [0, 0] # auto-detect height from aspect ratio
+        RelPos: [0.1 , 0.02]
+        Visible: true
+        AxisAlign: center
+        DrawDepth: BackAdditive
+        Animation:
+          Params: [0, 8, 8, 1.25, 1.25] # delay, duration, end-time, fadein, fadeout
+          MinColor: [0.35,0.35,0.35,1] # vary the color from min
+          MaxColor: [0.7,0.7,0.7,1]    # to max
 
   - Panel:
     Name: stardrive_animated_logo
