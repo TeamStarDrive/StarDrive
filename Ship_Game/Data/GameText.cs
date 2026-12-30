@@ -2136,7 +2136,7 @@ namespace Ship_Game
         IsAFeaturelssHunkOf = 1719,
         /// <summary>is a large terran world with multiple continents and oceans</summary>
         IsALargeTerranWorld = 1720,
-        /// <summary>is a terran planet with several lardge and diverse landmasses</summary>
+        /// <summary>is a terran planet with several large and diverse landmasses</summary>
         IsATerranPlanetWith = 1721,
         /// <summary>is a terran planet with several large continents and oceans</summary>
         IsATerranPlanetWith2 = 1722,

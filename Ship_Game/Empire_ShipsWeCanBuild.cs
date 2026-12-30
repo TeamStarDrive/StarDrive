@@ -383,40 +383,54 @@ public sealed partial class Empire
                 return false;
             }
 
+            bool hullTechSkipped = false;
             foreach (string shipTech in design.TechsNeeded)
             {
                 if (!ShipTechs.Contains(shipTech))
                 {
+                    bool known = TryGetTechEntry(shipTech, out TechEntry onlyShipTech);
+                    if (known && !onlyShipTech.Locked)
+                        continue;
+                    // a hull gained without research, as from scrapping a captured ship, needs no tech on its own path (4073)
+                    if (design.BaseHull.TechsNeeded.Contains(shipTech))
+                    {
+                        hullTechSkipped = true;
+                        continue;
+                    }
                     // some ShipDesigns are loaded from savegame only, and the tech might no longer exist
                     // in this case the ship is no longer buildable
-                    if (!TryGetTechEntry(shipTech, out TechEntry onlyShipTech))
+                    if (!known)
                     {
                         if (debug)
                             Log.Write($"WeCanBuildThis:false Reason:MissingTech={shipTech} Design:{design.Name}");
                         return false;
                     }
-                    else if (onlyShipTech.Locked)
-                    {
-                        if (debug) Log.Write($"WeCanBuildThis:false Reason:LockedTech={shipTech} Design:{design.Name}");
-                        return false;
-                    }
+                    if (debug) Log.Write($"WeCanBuildThis:false Reason:LockedTech={shipTech} Design:{design.Name}");
+                    return false;
                 }
             }
+            if (hullTechSkipped && !AllModulesUnlocked(design, debug))
+                return false;
         }
-        else
+        else if (!AllModulesUnlocked(design, debug))
         {
-            // check if all modules in the ship are unlocked
-            foreach (string moduleUID in design.UniqueModuleUIDs)
-            {
-                if (!IsModuleUnlocked(moduleUID))
-                {
-                    if (debug) Log.Write($"WeCanBuildThis:false Reason:LockedModule={moduleUID} Design:{design.Name}");
-                    return false; // can't build this ship because it contains a locked Module
-                }
-            }
+            return false;
         }
 
         if (debug) Log.Write($"WeCanBuildThis:true Design:{design.Name}");
+        return true;
+    }
+
+    bool AllModulesUnlocked(IShipDesign design, bool debug)
+    {
+        foreach (string moduleUID in design.UniqueModuleUIDs)
+        {
+            if (!IsModuleUnlocked(moduleUID))
+            {
+                if (debug) Log.Write($"WeCanBuildThis:false Reason:LockedModule={moduleUID} Design:{design.Name}");
+                return false; // can't build this ship because it contains a locked Module
+            }
+        }
         return true;
     }
 

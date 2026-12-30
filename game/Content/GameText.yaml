@@ -9198,9 +9198,9 @@ IsALargeTerranWorld:
  POL: "jest dużym światem typu ziemskiego z licznymi kontynentami i oceanami."
 IsATerranPlanetWith:
  Id: 1721
- ENG: "is a terran planet with several lardge and diverse landmasses\""
+ ENG: "is a terran planet with several large and diverse landmasses"
  RUS: "представляет собой планету земного типа с несколькими разнообразными крупными участками суши"
- SPA: "es un planeta terrícola con varias masas de tierra heterogéneas y de gran tamaño\""
+ SPA: "es un planeta terrícola con varias masas de tierra heterogéneas y de gran tamaño"
  UKR: "це планета земного типу з кількома острівцями та різноманітними сухопутними масивами"
  PTB: "é um planeta terreno com várias massas de terra grandes e diversificadas"
  GER: "ist ein erdähnlicher Planet mit mehreren großen, verschiedenartigen Landmassen"
@@ -9209,7 +9209,7 @@ IsATerranPlanetWith2:
  Id: 1722
  ENG: "is a terran planet with several large continents and oceans"
  RUS: "представляет собой планету земного типа с несколькими большими континентами и океанами"
- SPA: "es un planeta terrícola con océanos y continentes grandes\""
+ SPA: "es un planeta terrícola con océanos y continentes grandes"
  UKR: "це планета земного типу з кількома великими континентами та океанами"
  PTB: "é um planeta terreno com vários grandes continentes e oceanos"
  GER: "ist ein erdähnlicher Planet mit mehreren großen Kontinenten und Ozeanen"
@@ -9225,9 +9225,9 @@ HasBeenTerraformedToPossess:
  POL: "została zterraformowana, aby posiadać atmosferę azotowo-tlenową zdatną dla wielu odmian życia roślinnego i zwierzęcego."
 HasBeenTerraformedIntoA:
  Id: 1724
- ENG: "has been terraformed into a Tundra world with increasing biological diversity\""
+ ENG: "has been terraformed into a Tundra world with increasing biological diversity"
  RUS: "была терраформирована в тундру, и ее биоценоз стал более разнообразным"
- SPA: "se ha terraformado en un mundo de tundra con una diversidad biológica cada vez mayor\""
+ SPA: "se ha terraformado en un mundo de tundra con una diversidad biológica cada vez mayor"
  UKR: "була тераформована у світ тундри зі зростаючим біологічним різноманіттям"
  PTB: "foi terraformado em um mundo de tundra com diversidade biológica crescente"
  GER: "wurde durch Terraformung in eine von Tundren geprägte Welt mit zunehmender biologischer Vielfalt verwandelt"

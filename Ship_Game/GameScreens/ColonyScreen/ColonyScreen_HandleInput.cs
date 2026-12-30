@@ -74,6 +74,19 @@ namespace Ship_Game
             return QueueSample ?? ResourceManager.GetTroopTemplate(q.TroopType);
         }
 
+        // the mouse wheel on the planet grid scrolls the details, which start at the top for each new item (4075)
+        void ScrollDetailInfo(InputState input)
+        {
+            if (DetailInfo != DetailScrolledFor)
+            {
+                DetailScrolledFor = DetailInfo;
+                DetailScroll = 0;
+            }
+
+            if ((input.ScrollIn || input.ScrollOut) && CanScrollDetails(input.CursorPosition))
+                DetailScroll = (DetailScroll + (input.ScrollOut ? 3 : -3) * TextFont.LineSpacing).Clamped(0, MaxDetailScroll);
+        }
+
         public void OnPFacilitiesTabChange(int tabindex)
         {
             // Using PlayerSelectedTab here to be able to return to the tab the player selected when there is no Detail Info item.
@@ -89,6 +102,7 @@ namespace Ship_Game
 
             // If there is a detail info, display the Description TAB, else display last tab the player selected.
             PFacilities.SelectedIndex = DetailInfo == null ? PFacilitiesPlayerTabSelected : 1;
+            ScrollDetailInfo(input);
 
             if (!FilterBuildableItems.HandlingInput && !PlanetName.HandlingInput &&  HandleCycleColoniesLeftRight(input))
                 return true;
