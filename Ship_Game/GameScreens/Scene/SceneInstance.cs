@@ -25,6 +25,9 @@ namespace Ship_Game.GameScreens.Scene
         [StarData] public Vector3 SunTarget = new Vector3(0, 0, 0);
         [StarData] public Color SunColor = new Color(255,254,224);
         [StarData] public float SunIntensity = 2f;
+        [StarData] public Vector3 FillPos = new Vector3(0, -30000, -30000);
+        [StarData] public Color FillColor = new Color(255, 255, 255);
+        [StarData] public float FillIntensity; // no fill light at 0 (4081)
         [StarData] public Color AmbientColor = new Color(40, 60, 110); // dark violet
         [StarData] public float AmbientIntensity = 0.75f;
         [StarData] public Vector3 CameraPos = new Vector3(0, 0, -1000);
@@ -66,6 +69,10 @@ namespace Ship_Game.GameScreens.Scene
             // inspect ActiveLights still see it).
             AddDirectionalLight("Scene Sun", SunColor, SunIntensity, SunPos, SunTarget);
             AddLight("Scene Sun", SunColor, SunIntensity, SunPos);
+
+            // a second directional light from FillPos toward SunTarget (4081)
+            if (FillIntensity > 0f)
+                AddDirectionalLight("Scene Fill", FillColor, FillIntensity, FillPos, SunTarget);
 
             screen.AddLight(new AmbientLight
             {

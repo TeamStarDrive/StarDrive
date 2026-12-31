@@ -2,6 +2,9 @@
 SunPos: [50000, 50000, 23000]
 SunColor: [255,224,224]
 SunIntensity: 4.0
+FillPos: [0, 0, -40000] # a second, weaker light from the front
+FillColor: [200,215,255]
+FillIntensity: 0.75 # 0 = no fill light
 AmbientColor: [40,60,110] # dark violet
 AmbientIntensity: 0.75
 CameraPos: [0, 0, -1000] # Z:-1000 means out of the screen
