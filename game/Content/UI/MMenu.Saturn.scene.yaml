@@ -1,5 +1,5 @@
 ﻿# This file defines a 3D Scene with objects, lighting, movement and effects
-SunPos: [-50000, -50000, 13000]
+SunPos: [50000, 50000, 23000]
 SunColor: [255,224,224]
 SunIntensity: 4.0
 AmbientColor: [40,60,110] # dark violet
@@ -50,7 +50,7 @@ Groups:
     DustTrails: true
     #DebugTrail: true
     AI:
-      - [Orbit, [200], [9000, -300, 43000], right, [1]] # center, direction, rot
+      - [Orbit, [200], [9000, 300, 43000], right, [1]] # center, direction, rot
       - [SetSpawnPos]
       - [GoToState, 222, 111]
     ObjectGroups:
