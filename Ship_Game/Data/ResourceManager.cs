@@ -783,7 +783,7 @@ namespace Ship_Game
         {
             TroopDesignsDict = new();
             FactionTroopDesignsDict = new();
-            FileInfo[] files = GatherFilesUnified("TroopDesigns", "troop", alwaysUnify: true);
+            FileInfo[] files = GatherFilesUnified("TroopDesigns", "troop", alwaysUnify: true, modOnly: ModGroundOnly);
             DebugResourceLoading("LoadTroopDesigns", files);
             for (int i = 0; i < files.Length; ++i)
             {
@@ -800,9 +800,10 @@ namespace Ship_Game
             LeaveOutTroopsWithoutADesign(TroopsList, TroopsDict);
             TroopsDictKeys = TroopsDict.Keys.ToArr();
             SetTroopBodyCosts();
-            bool modOnly = GlobalStats.HasMod && !GlobalStats.Defaults.Mod.UseVanillaShips;
-            LoadAITroopDesigns(GatherFilesUnified(AITroopDesignsFolder, "troop", alwaysUnify: true, modOnly: modOnly));
-            LoadFactionTroopDesigns(GatherFilesUnified(FactionTroopDesignsFolder, "troop", alwaysUnify: true));
+            LoadAITroopDesigns(
+                GatherFilesUnified(AITroopDesignsFolder, "troop", alwaysUnify: true, modOnly: ModGroundOnly));
+            LoadFactionTroopDesigns(
+                GatherFilesUnified(FactionTroopDesignsFolder, "troop", alwaysUnify: true, modOnly: ModGroundOnly));
             for (int i = 0; i < MinorEmpires.Count; ++i)
                 WarnOfFactionTroopDesigns((EmpireData)MinorEmpires[i]);
             LoadPlayerTroopDesigns();
@@ -810,6 +811,9 @@ namespace Ship_Game
 
         public const string AITroopDesignsFolder = "GroundUnitsDesigns";
         public const string FactionTroopDesignsFolder = "FactionTroopDesigns";
+
+        // a mod that turns vanilla's ground content off loads only its own (4088)
+        static bool ModGroundOnly => GlobalStats.HasMod && !GlobalStats.Defaults.Mod.UseVanillaGround;
 
         internal static void LoadFactionTroopDesigns(FileInfo[] files)
         {
@@ -1471,7 +1475,7 @@ namespace Ship_Game
         {
             TroopsDict.Clear();
             TroopsList.Clear();
-            foreach (var pair in LoadEntitiesWithInfo<Troop>("Troops", "LoadTroops"))
+            foreach (var pair in LoadEntitiesWithInfo<Troop>("Troops", "LoadTroops", modOnly: ModGroundOnly))
             {
                 Troop troop = pair.Entity;
                 troop.Name = pair.Info.NameNoExt();
@@ -2939,7 +2943,7 @@ namespace Ship_Game
             GroundWeaponsDict.Clear();
 
             UIDEntityInfo<WeaponTemplate>[] weapons = LoadUniqueEntitiesByFileUID<WeaponTemplate>(
-                "GroundWeapons", "LoadGroundWeapons", w => w.UID, modOnly: false
+                "GroundWeapons", "LoadGroundWeapons", w => w.UID, modOnly: ModGroundOnly
             );
 
             foreach ((FileInfo file, WeaponTemplate w, string uid) in weapons)
@@ -3117,7 +3121,7 @@ namespace Ship_Game
         {
             GroundGearDict.Clear();
             UIDEntityInfo<GroundGear>[] pieces = LoadUniqueEntitiesByFileUID<GroundGear>(
-                "GroundGear", "LoadGroundGear", g => g.UID, modOnly: false
+                "GroundGear", "LoadGroundGear", g => g.UID, modOnly: ModGroundOnly
             );
             foreach ((FileInfo file, GroundGear g, string uid) in pieces)
             {

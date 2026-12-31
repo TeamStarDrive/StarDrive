@@ -93,5 +93,6 @@ Globals:
     Description: "Example Mod Setup"
     Author: "The StarDrive Team"
     UseVanillaShips: true
+    UseVanillaGround: true # vanilla's troop bodies, troop designs, ground weapons and gear
     ClearVanillaTechs: false
 

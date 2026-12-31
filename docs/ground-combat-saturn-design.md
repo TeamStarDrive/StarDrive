@@ -35,9 +35,9 @@ in later balance passes (3276).
   type without one is left out at load with a warning (2917 A), so a mod's races have no troops until it adds them.
 - **Ground weapons** in a `GroundWeapons` folder, and `GroundWeaponsUnlocked` lists in the mod's techs, including its
   own `Colonization.xml` when it replaces vanilla's.
-- **Armor and gear**: `GroundGearUnlocked` lists in the mod's techs. Vanilla's pieces load with the mod, but only a tech
-  that lists a piece unlocks it, so a mod whose copies of vanilla's armor, shield and other gear techs leave the lists
-  out never gets those pieces, and nothing at load says so.
+- **Armor and gear**: `GroundGearUnlocked` lists in the mod's techs. Vanilla's pieces load with the mod unless it turns
+  vanilla's ground content off (4088), but only a tech that lists a piece unlocks it, so a mod whose copies of vanilla's
+  armor, shield and other gear techs leave the lists out never gets those pieces, and nothing at load says so.
 - **Combat buildings**: `Attackable` true, `GroundHP` (400 when left out, 3901), `DefaultGroundWeapon` and
   `GroundWeaponSlots`. A building's old `Strength` and `CombatStrength` are not read, so one that keeps them and leaves
   out `Attackable` loads as a building troops do not fight, and nothing at load says so (3459-3463).
@@ -53,8 +53,11 @@ in later balance passes (3276).
   and armor, so bombs and strength points keep their share (3905). Weapon damage and armor are not scaled. Vanilla's
   files hold the real numbers, its ground HP doubled in phase 6 (3901-3904), and the numbers in this document are
   vanilla's. Squads and buildings in a save keep their HP, so the scale is set before a game starts.
-- Vanilla ground weapons and troop designs load in every mod, even one that turns vanilla weapons off; a mod replaces
-  one with a file of the same name (2921 A).
+- Vanilla's ground content (its troop bodies, its premade, AI and faction troop designs, its ground weapons and its
+  armor and gear) loads in every mod, even one that turns vanilla weapons off, unless the mod's `Globals.yaml` sets
+  `UseVanillaGround: false`; then only the mod's own loads, a vanilla technology, building or race the mod keeps that
+  names a missing piece gets a warning at load, and a vanilla event that spawns a missing troop spawns none (4088). A
+  mod replaces one with a file of the same name (2921 A).
 - **Bombs**: a bomb's `BombTroopDamageMin`/`Max` and `BombHardDamageMin`/`Max` are now the HP each soldier, and each
   vehicle or building, in its burst loses, no longer points shared out over a squad (vanilla's Nuclear Bomb 8 and 60,
   3907);
@@ -72,11 +75,11 @@ in later balance passes (3276).
   down; a race with none flies the Terran crafts (3722-3724, 3729, 3743, 3747).
 - **Pirates and the Remnant**: `FactionInfantryDesigns` and, for vehicles, `FactionVehicleDesigns` in the race XML,
   naming the designs their ships carry, pirates' infantry in three tiers; a pirate faction or the Remnant naming no
-  infantry gets a warning at load and fills its ships with its best infantry, the Wyvern while it has none. Designs
-  only factions use go in a `FactionTroopDesigns` folder and are never offered to an empire; vanilla's six load in
-  every mod (3876-3885).
-- Optional: **premade designs for the AI** in a `GroundUnitsDesigns` folder, which load as ship designs do (below,
-  3188); vanilla's races have theirs in vanilla's.
+  infantry gets a warning at load and fills its ships with its best infantry, the Wyvern while it has none and the
+  Wyvern is loaded. Designs only factions use go in a `FactionTroopDesigns` folder and are never offered to an
+  empire; vanilla's six load in every mod that keeps vanilla's ground content (3876-3885, 4088).
+- Optional: **premade designs for the AI** in a `GroundUnitsDesigns` folder, which load beside vanilla's unless the
+  mod turns vanilla's ground content off (3188, 4088); vanilla's races have theirs in vanilla's.
 
 ### Troop types (the body)
 
@@ -201,7 +204,7 @@ Default=true
   its new cost, keeping the production already spent; deleting one is refused while a squad of it is queued or
   refitting to it, and the message names the colonies (3293).
 - A `GroundUnitsDesigns` folder, in Content and in a mod's Content, holds premade designs for the AI in the same format,
-  loaded as ship designs are: vanilla's and the mod's, or only the mod's in a mod that turns vanilla ships off. Unlike a
+  loaded beside vanilla's, or only the mod's in a mod that sets `UseVanillaGround: false` (4088). Unlike a
   body's premade design, one is built only once every weapon and piece in it is unlocked; its name is taken, as a
   premade design's is, a later file's design of the same name replacing an earlier one's; `Color`, `Default` and
   `Obsolete` mean nothing in it. For each body an AI empire builds the strongest it can build, rated as a fresh squad at
@@ -452,7 +455,8 @@ A tech unlocks pieces as it unlocks ground weapons:
   any weapon or piece that would bring a unit's speed to 0, or a soldier's team or an airborne vehicle below half its
   body's speed (3886, 4058), unless the body's own speed is 0. It spends the body's speed in this order: the main and
   heavy weapons, the extra weapon slots, then its pieces, the best first (3168, 3178, 3184, 3237, 3244, 3475).
-- A mod whose techs unlock no pieces has no armor; vanilla's pieces load with the mod, so its techs can name them.
+- A mod whose techs unlock no pieces has no armor; vanilla's pieces load with the mod unless it turns vanilla's ground
+  content off (4088), so its techs can name them.
 
 ### Combat buildings
 
@@ -1171,7 +1175,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 2918 A | A combat building's XML names its default ground weapon, which its slots fire while the owner has unlocked none: a pre-warp empire before Colonization, a faction, a building with no owner. Every vanilla combat building names the Autocannon, so a building fires the same for everyone at the start. [Since 3507 the Autocannon comes with Armor, so buildings fire this default until their owner unlocks a weapon they can take. Amended by 3516: the default is the Basic Cannon, which no technology unlocks.] |
 | 2919 A | Each unit has its own armor, equipment and weapon slot (Gilad). A unit's armor is its body's (0.75 for tanks and drones) plus the piece in its armor slot; the armor slot stays empty until phase 4's armor list. Armor and equipment pieces are unlocked by techs, as ground weapons are (Gilad). [Per fireteam since 3090.] |
 | 2920 B | The troop designer sets each unit's slots on their own, with a way to copy one unit to the rest, so a squad can mix rifles with a heavy weapon. Revises 2869 A. [Replaced by 3071, then by fireteams, 3088-3092.] |
-| 2921 A | Ground weapons and troop designs always load alongside vanilla, also in a mod that turns off vanilla weapons; a mod replaces one by giving its file the same name. |
+| 2921 A | Ground weapons and troop designs always load alongside vanilla, also in a mod that turns off vanilla weapons; a mod replaces one by giving its file the same name. [Revised by 4088: unless the mod sets `UseVanillaGround: false`.] |
 | 2922 A | A combat building's tile takes up to two squads of different empires, like any tile, so a defender can stand with its building. Landing never picks a combat building's tile. |
 | 2923 B | A unit fires at a random enemy unit or building on its tile, and keeps it as its target until it dies. |
 | 2924 A | A shot hits or misses the moment it is fired. Its flight is drawn in phase 3 and changes nothing, so the fight has no projectile speed. |
@@ -1425,7 +1429,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3185 | A: in the zoomed fight a unit being healed has small green plus signs rise off it and fade, chosen from a sheet of four looks (rising plus signs, a green glow, a medic link from carrier to patient, a health bar flash) (Gilad, 2026-12-16). The view starts one when the unit's HP rises between frames of a fight, then one every 0.35 s while it keeps rising; each rises from the chest to above the head over 1 s (Claude, with the choice). |
 | 3186 | Boarding gets its own phase, phase 5: how squads of units fight aboard ships is designed there, with what kits, shields and armor do in it. Until then boarding keeps rolling on squad strength (2981 A), which counts 20 s of kits' healing (3184) though kits do not heal aboard (Gilad, 2026-12-16). [Boarding is phase 6 since 3271; designed by 3564-3577.] |
 | 3187 | A player troop design records the mod it was saved in, as ship designs do: `ModName=<mod>` in its file, none in vanilla. A design saved in a mod loads only in that mod; one saved in vanilla loads in vanilla and in mods that keep vanilla ships (`UseVanillaShips`), so not in Combined Arms or Star Trek (Gilad, 2026-12-16). Saving a design writes the mod it is saved in (Claude, with the choice). |
-| 3188 | A `GroundUnitsDesigns` folder, in Content and in a mod's Content, holds premade designs for the AI, each buildable once every weapon and piece in it is unlocked. For each body the AI builds the strongest of them it can build, unless its automatic design is a quarter stronger (the refit threshold); then the automatic one (Gilad, 2026-12-16) [since 3776 unless it rates `AutomaticTroopDesignGain` percent above it, a setting, 50 in vanilla]. The folder loads as ship designs do, vanilla's and the mod's, or only the mod's in a mod that turns vanilla ships off; the `TroopDesigns` premade designs, one per body and buildable with the body, stay as they are (Claude, with the choice). |
+| 3188 | A `GroundUnitsDesigns` folder, in Content and in a mod's Content, holds premade designs for the AI, each buildable once every weapon and piece in it is unlocked. For each body the AI builds the strongest of them it can build, unless its automatic design is a quarter stronger (the refit threshold); then the automatic one (Gilad, 2026-12-16) [since 3776 unless it rates `AutomaticTroopDesignGain` percent above it, a setting, 50 in vanilla]. The folder loads as ship designs do, vanilla's and the mod's, or only the mod's in a mod that turns vanilla ships off; the `TroopDesigns` premade designs, one per body and buildable with the body, stay as they are (Claude, with the choice). [Since 4088 the folder follows `UseVanillaGround` in place of `UseVanillaShips`.] |
 | 3189 | The player sees and builds the premade AI designs too, read-only in the Armory and the build lists once every weapon and piece in them is unlocked, as premade ship designs show in the shipyard, and can mark them obsolete (Gilad, 2026-12-16). |
 | 3190 | One Basic Rifle for every race, for now: the Terran Rifle becomes the Basic Rifle, id and name, unlocked by Colonization for every race and carried by all eight races' premade infantry designs, with the Terran trooper's firing sound; the seven other race rifles, which differed only in their race's firing sound, are removed with their texts (Gilad, 2026-12-16). |
 | 3191 | The Armory's gear list looks like the shipyard's module list: no frame behind an item's small picture and no blue background behind the items the teams carry (Gilad, 2026-12-16). Amends 3070: an item with no picture shows a blank space, not an empty frame. |
@@ -2105,6 +2109,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 4069 | One `TroopPicture` serves every screen of a game, `UniverseScreen.TroopPictures`: the Armory, the troop design overlays and the Troop Doctrine share its crops, so a figure's pixels are read once a game rather than once each time a list or popup opens, and a vehicle's large frame names and paint folder are built once a body rather than each frame (2026-12-30). |
 | 4070 | The troop design overlay rates, costs and paints a design for the empire whose list it stands beside: the colony screen's for the planet's owner, as its build list's "Str", the Armory's and the Troop Doctrine's for the player (2026-12-30). |
 | 4071 | The Armory's Load list rates its designs as it first draws them, left as it is: measured, rating every listed design takes 16 ms early in a game and 29 ms with everything researched, most of it the first design's, once a game, about 0.2 ms each after (2026-12-30). |
+| 4088 | B: `UseVanillaGround` in a mod's `Globals.yaml`, true by default, decides whether vanilla's ground content loads beside the mod's: its troop bodies, its premade, AI and faction troop designs, its ground weapons and its armor and gear. Set false, only the mod's own load, and a vanilla technology, building or race the mod keeps that names a missing piece gets a warning at load, while a vanilla event that spawns a missing troop spawns none. The AI designs follow it in place of `UseVanillaShips`, so Combined Arms and Star Trek, which turn vanilla ships off, get vanilla's AI designs (Gilad, 2026-12-31, over A, a flag for the AI designs alone, and C, both). |
 
 ## How ground combat worked before Saturn
 

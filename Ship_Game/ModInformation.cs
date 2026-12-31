@@ -27,6 +27,8 @@ public sealed class ModInformation
     [StarData] public bool UseVanillaModules = true;
     [StarData] public bool UseVanillaBuildings = true; // This also includes random stuff - as it might contain vanilla buildings
     [StarData] public bool UseVanillaRaces = true;
+    // vanilla's troop bodies, troop designs (premade, AI and faction), ground weapons and armor and gear (4088)
+    [StarData] public bool UseVanillaGround = true;
 
     // TODO: DEPRECATED FLAGS, KEEPING THEM FOR A FEW VERSIONS FOR COMPATIBILITY WITH MODS
     [StarData] public bool ClearVanillaTechs;
