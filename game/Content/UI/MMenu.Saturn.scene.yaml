@@ -55,7 +55,7 @@ Groups:
     AI:
       - [Orbit, [200], [9000, 300, 43000], right, [1]] # center, direction, rot
       - [SetSpawnPos]
-      - [GoToState, 222, 111]
+      - [GoToState, 0, 0] # orbit again from the spawn spots
     ObjectGroups:
       - { Type: asteroid, Count: 300, Scale: [0.1,0.3], Speed: [200], Orbit: [45500,-1000,25], Offset: [200,250,550], RandRot: [0] }
 
