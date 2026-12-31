@@ -61,6 +61,9 @@ namespace Ship_Game.GameScreens.Scene
         // degrees it has turned about its own up axis
         float SpinDegrees;
 
+        // degrees it has banked to its right about its own nose, in its drawing only, so its course stays the same (4096)
+        public float BankDegrees;
+
         // flashes a second on each section being built, evenly spaced: three quarters of the run a repair sets off in the game each second (4067)
         const float SectionFlashesPerSecond = Ship.RepairFlashes * 0.75f;
         const float SectionFlashGap = 1f / SectionFlashesPerSecond;
@@ -83,7 +86,7 @@ namespace Ship_Game.GameScreens.Scene
             Rotation = spawn.Rotation;
             Speed = spawn.Speed;
             BaseScale = spawn.Scale;
-            AI = spawn.AI.GetClone();
+            AI = spawn.AI.GetClone(spawn.StartDelay);
 
             ThrustColor1 = new Color(spawn.Empire.ThrustColor1R, spawn.Empire.ThrustColor1G, spawn.Empire.ThrustColor1B);
             EmpireColor = spawn.Empire.Traits.Color;
@@ -98,6 +101,18 @@ namespace Ship_Game.GameScreens.Scene
         {
             Vector3 dir = localRotation.DegsToRad().RotateVector(Forward);
             Rotation = dir.ToEulerAngles2();
+        }
+
+        // turns it about its own up axis (yaw, + to its right) and right axis (pitch, + up), in degrees (4094)
+        public void TurnBy(float yawDegrees, float pitchDegrees)
+        {
+            Matrix m = Matrix.CreateRotationZ(yawDegrees.ToRadians()) * Matrix.CreateRotationX(pitchDegrees.ToRadians())
+                     * Rotation.DegsToRad().RadiansToRotMatrix();
+            // back to Euler angles in the X, then Y, then Z order of RadiansToRotMatrix
+            float x = MathF.Atan2(m.M23, m.M33);
+            float y = MathF.Asin(Math.Clamp(-m.M13, -1f, 1f));
+            float z = MathF.Atan2(m.M12, m.M11);
+            Rotation = new Vector3(x, y, z) * RadMath.RadianToDegree;
         }
 
         public void HandleInput(InputState input, GameScreen screen)
@@ -172,7 +187,7 @@ namespace Ship_Game.GameScreens.Scene
                 SO = ChooseObject(Spawn.Type, Scene.Random);
                 if (SO == null)
                 {
-                    Hull = ChooseHull(Spawn.Hulls, Scene.Random) ?? ChooseShip(Spawn.Empire, Spawn.Type, Scene.Random);
+                    Hull = ChooseHull(Spawn.Hulls, Spawn.Empire, Scene.Random) ?? ChooseShip(Spawn.Empire, Spawn.Type, Scene.Random);
                     Hull.LoadModel(out SO, screen.ContentManager, findPartLinks: Spawn.SectionSeconds > 0f);
                 }
             }
@@ -235,19 +250,28 @@ namespace Ship_Game.GameScreens.Scene
             return null;
         }
 
-        static ShipHull ChooseHull(string[] names, RandomBase random)
+        // one of the named hulls, of its empire's race when one is, so a station is of the race it flies for (4095)
+        static ShipHull ChooseHull(string[] names, IEmpireData empire, RandomBase random)
         {
             if (names == null || names.Length == 0)
                 return null;
             var found = new Array<ShipHull>(names.Length);
+            var own = new Array<ShipHull>();
             for (int i = 0; i < names.Length; ++i)
             {
                 if (ResourceManager.Hull(names[i], out ShipHull hull))
+                {
                     found.Add(hull);
+                    if (hull.Style == empire.ShipType)
+                        own.Add(hull);
+                }
                 else
+                {
                     Log.Warning($"Main menu scene: no hull '{names[i]}'");
+                }
             }
-            return found.Count == 0 ? null : found[random.InRange(found.Count)];
+            Array<ShipHull> pick = own.Count != 0 ? own : found;
+            return pick.Count == 0 ? null : pick[random.InRange(pick.Count)];
         }
 
         // a model cut into sections starts with nothing built, its core started first and each next section SectionGap later (4066)
@@ -371,6 +395,13 @@ namespace Ship_Game.GameScreens.Scene
                 return random.Item(roleHulls);
             }
 
+            // a race with none of that role takes a shared Misc hull of it, as the Terrans' freighters are (4098)
+            ShipHull[] shared = ResourceManager.Hulls.Filter(s => s.Style == "Misc" && s.Role.ToString() == type);
+            if (shared.Length != 0)
+            {
+                return random.Item(shared);
+            }
+
             ShipHull[] fighters = empireShips.Filter(s => s.Role == RoleName.fighter);
             if (fighters.Length != 0)
             {
@@ -390,16 +421,21 @@ namespace Ship_Game.GameScreens.Scene
 
         void UpdateTransform()
         {
-            if (SpinDegrees == 0f)
+            if (SpinDegrees == 0f && BankDegrees == 0f)
             {
                 SO.AffineTransform(Position, Rotation.DegsToRad(), Scale*BaseScale);
                 return;
             }
             SO.World = Matrix.CreateScale(Scale*BaseScale)
                      * Matrix.CreateRotationZ(SpinDegrees.ToRadians())
+                     * Matrix.CreateRotationY(-BankDegrees.ToRadians())
                      * Rotation.DegsToRad().RadiansToRotMatrix()
                      * Matrix.CreateTranslation(Position);
         }
+
+        // its up as drawn, with its bank (4096)
+        Vector3 DrawnUp => BankDegrees == 0f ? Up
+            : Vector3.Forward.Transform(Matrix.CreateRotationY(-BankDegrees.ToRadians()) * Rotation.DegsToRad().RadiansToRotMatrix());
 
         // hull thrusters are placed around the ship's center, which is MeshOffset away from the mesh origin
         Vector3 ThrusterWorldPos(in ShipHull.ThrusterZone zone)
@@ -418,7 +454,7 @@ namespace Ship_Game.GameScreens.Scene
             float scale = BaseScale * AI.ThrusterScale;
             float tickSpeed = length > 1f ? 0.004f : 0.002f;
             Vector3 forward = Forward;
-            Vector3 up = -Up; // in-game thrusters take the mesh's +Z as up
+            Vector3 up = -DrawnUp; // in-game thrusters take the mesh's +Z as up
             for (int i = 0; i < Thrusters.Length; ++i)
             {
                 Thruster thruster = Thrusters[i];

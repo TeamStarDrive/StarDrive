@@ -68,6 +68,7 @@ namespace Ship_Game.GameScreens.Scene
                 case "WarpingOut":        return new WarpingOut(Range(1));
                 case "ForwardCoast":      return new ForwardCoast(Range(1));
                 case "CoastWithRotate":   return new CoastWithRotate(Range(1), Vec3(2));
+                case "Turn":              return new Turn(Range(1), Float(2), Float(3), descriptor.Length > 4 ? Float(4) : 0f);
                 case "Orbit":             return new Orbit(Range(1), Vec3(2), (Str(3).ToLower() == "right" ? OrbitPlan.OrbitDirection.Right : OrbitPlan.OrbitDirection.Left), RandVec3(4));
                 case "GoToState":         return new GoToState(Float(1), Int(2));
                 case "SetSpawnPos":       return new SetSpawnPos();
@@ -90,10 +91,16 @@ namespace Ship_Game.GameScreens.Scene
             return new SceneShipAI(states.ToArray());
         }
 
+        // the empire its ships fly for now, which another group can take by naming this group as its Empire (4095)
+        public EmpireData CurrentEmpire { get; private set; }
+
         EmpireData GetEmpire()
         {
             if (DiverseShipEmpires)
                 return Scene.GetEmpire("Random");
+            SceneGroup lender = Scene.FindGroup(Empire);
+            if (lender != null && lender != this && lender.CurrentEmpire != null)
+                return lender.CurrentEmpire;
             return Scene.GetEmpire(Empire);
         }
 
@@ -111,6 +118,7 @@ namespace Ship_Game.GameScreens.Scene
             }
 
             EmpireData empire = GetEmpire();
+            CurrentEmpire = empire;
             ISceneShipAI ai = CreateAI();
 
             var objects = new Array<ObjectSpawnInfo>(Objects);

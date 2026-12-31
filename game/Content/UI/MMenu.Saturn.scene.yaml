@@ -28,6 +28,9 @@ WaveGap: 10
 #     !                                             and Offset: RandVec3[x,y,z]
 #  - [GoToState,         delay,  state_idx]  #! goto state_idx after delay seconds
 #  - [BuildSections]     #! stays till its hull sections are all built (see SectionSeconds below)
+#  - [Turn,              Range[delay], yaw_per_sec, pitch_per_sec, bank_per_sec] #! turns about its own up axis (yaw,
+#     ! + to its right) and its own right axis (pitch, + up), in degrees a second, and moves forward with spawn speed;
+#     ! bank_per_sec, which can be left out, banks it to its right as it turns, and it stays banked
 
 # Supported object types:
 # All RoleName's such as "fighter", "corvette", "frigate", "cruiser", "capital", "station", etc..
@@ -37,15 +40,20 @@ WaveGap: 10
 # Thruster plumes: a group's ThrusterFlashes: true|false turns them on or off.
 # Unset, ships listed under Objects show them and ships spawned from ObjectGroups do not.
 
+# A group's Empire can name another group listed above it: its ships then fly for the empire that group's ships
+# fly for now.
+
 # An object listed under Objects can also have:
-#  Hulls: [Terran/Terran_Station, ...]  # one of these hulls at random, by the HullName in its .hull file,
-#                                       # in place of Type (Type is kept if none is found)
+#  Hulls: [Terran/Terran_Station, ...]  # one of these hulls, by the HullName in its .hull file, of the group's
+#                                       # empire's race if one is, else any of them at random, in place of Type
+#                                       # (Type is kept if none is found)
 #  SectionSeconds: 30        # a model cut into hull sections is built section by section, its core first,
 #                            # each section but the core in this many seconds, each touching one already started
 #  CoreSeconds: 60           # the core's seconds (left out, SectionSeconds)
 #  SectionGap: 10            # seconds from one section's start to the next one's, so several build at once
 #                            # (left out, SectionSeconds: one after the other)
 #  Spin: 1.5                 # degrees a second it turns about its own up axis
+#  StartDelay: 5             # seconds out of sight before it starts, so the ships of a group can follow one another
 Groups:
   
   - Group:

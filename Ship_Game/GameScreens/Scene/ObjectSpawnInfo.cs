@@ -41,6 +41,10 @@ namespace Ship_Game.GameScreens.Scene
         /// Degrees a second it turns about its own up axis
         /// </summary>
         [StarData] public float Spin;
+        /// <summary>
+        /// Seconds out of sight before it starts, so the objects of one group can follow one another (4094)
+        /// </summary>
+        [StarData] public float StartDelay;
         [StarData] public float Scale = 0.8f;
         [StarData] public float Speed = 10f;
         [StarData] public Vector3 Position;

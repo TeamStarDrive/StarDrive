@@ -6,7 +6,7 @@ namespace Ship_Game.GameScreens.Scene
     public interface ISceneShipAI
     {
         Func<SceneAction>[] States { get; }
-        SceneShipAI GetClone();
+        SceneShipAI GetClone(float startDelay);
     }
 
     public class SceneShipAI : ISceneShipAI
@@ -14,6 +14,7 @@ namespace Ship_Game.GameScreens.Scene
         public Func<SceneAction>[] States { get; }
         SceneAction Current;
         int State;
+        float Delay; // seconds out of sight before its first state (4094)
         public bool Finished { get; private set; }
         public float ThrusterHeat { get; private set; }
         public float ThrusterLength { get; private set; } = 1f;
@@ -24,15 +25,30 @@ namespace Ship_Game.GameScreens.Scene
             States = states;
         }
 
-        public SceneShipAI GetClone()
+        public SceneShipAI GetClone(float startDelay)
         {
-            return new SceneShipAI(States);
+            return new SceneShipAI(States) { Delay = startDelay };
         }
 
         public void Update(SceneObj ship, FixedSimTime timeStep)
         {
             if (Finished)
                 return;
+
+            // it waits in deep space, then starts from its spawn place (4094)
+            if (Delay > 0f)
+            {
+                Delay -= timeStep.FixedTime;
+                ThrusterHeat = 0f;
+                if (Delay > 0f)
+                {
+                    ship.Position = IdlingInDeepSpace.DeepSpace;
+                    return;
+                }
+                ship.Position = ship.Spawn.Position;
+                ship.Rotation = ship.Spawn.Rotation;
+                ship.BankDegrees = 0f;
+            }
 
             if (Current == null)
             {

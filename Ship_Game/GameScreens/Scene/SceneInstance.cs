@@ -96,14 +96,22 @@ namespace Ship_Game.GameScreens.Scene
             }
         }
 
+        // the group of this name, null if none (4095)
+        public SceneGroup FindGroup(string name)
+        {
+            if (name.IsEmpty())
+                return null;
+            for (int g = 0; g < Groups.Length; ++g)
+                if (Groups[g].GroupName == name)
+                    return Groups[g];
+            return null;
+        }
+
         void FindWaves()
         {
             for (int i = 0; i < Waves.Length; ++i)
             {
-                SceneGroup group = null;
-                for (int g = 0; g < Groups.Length && group == null; ++g)
-                    if (Groups[g].GroupName == Waves[i])
-                        group = Groups[g];
+                SceneGroup group = FindGroup(Waves[i]);
                 if (group == null)
                 {
                     Log.Warning($"Main menu scene: wave '{Waves[i]}' names no group");

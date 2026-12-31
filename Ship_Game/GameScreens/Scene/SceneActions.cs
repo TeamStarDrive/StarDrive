@@ -19,6 +19,7 @@ namespace Ship_Game.GameScreens.Scene
         {
             obj.Position = obj.Spawn.Position;
             obj.Rotation = obj.Spawn.Rotation;
+            obj.BankDegrees = 0f;
             base.Initialize(obj);
         }
     }
@@ -52,13 +53,14 @@ namespace Ship_Game.GameScreens.Scene
 
     class IdlingInDeepSpace : SceneAction
     {
+        public static readonly Vector3 DeepSpace = new(-50000, 0, 50000); // out of screen, out of mind
         public IdlingInDeepSpace(float duration) : base(duration)
         {
         }
         public override float ThrusterHeat => 0f;
         public override void Initialize(SceneObj obj)
         {
-            obj.Position = new Vector3(-50000, 0, 50000); // out of screen, out of mind
+            obj.Position = DeepSpace;
             base.Initialize(obj);
         }
     }
@@ -86,6 +88,27 @@ namespace Ship_Game.GameScreens.Scene
         public override bool Update(FixedSimTime timeStep)
         {
             Obj.Rotation += timeStep.FixedTime * RadsPerSec;
+            Obj.Position += timeStep.FixedTime * Obj.Forward * Obj.Speed;
+            return base.Update(timeStep);
+        }
+    }
+
+    // turns about its own up and right axes and banks to its right, in degrees a second, moving forward (4094, 4096)
+    class Turn : SceneAction
+    {
+        readonly float YawPerSec;
+        readonly float PitchPerSec;
+        readonly float BankPerSec;
+        public Turn(float duration, float yawPerSec, float pitchPerSec, float bankPerSec) : base(duration)
+        {
+            YawPerSec = yawPerSec;
+            PitchPerSec = pitchPerSec;
+            BankPerSec = bankPerSec;
+        }
+        public override bool Update(FixedSimTime timeStep)
+        {
+            Obj.TurnBy(timeStep.FixedTime * YawPerSec, timeStep.FixedTime * PitchPerSec);
+            Obj.BankDegrees += timeStep.FixedTime * BankPerSec;
             Obj.Position += timeStep.FixedTime * Obj.Forward * Obj.Speed;
             return base.Update(timeStep);
         }
@@ -159,6 +182,7 @@ namespace Ship_Game.GameScreens.Scene
         public override void Initialize(SceneObj obj)
         {
             obj.Rotation = obj.Spawn.Rotation; // reset direction
+            obj.BankDegrees = 0f;
             obj.Scale = WarpScale;
             End = obj.Spawn.Position;
             Start = End - obj.Forward*100000f;
