@@ -195,6 +195,63 @@ Types:
     BaseFertility: 0
     MoonTypes: [Barren,Desert,Volcanic,Ice]
 
+#New barren planet, in the middle big moutain
+  - PlanetType:
+    Id: 45
+    Name: Barren_45
+    Category: Barren
+    AmbientCues: [sd_planet_barren_01, sd_planet_gasgiant_01]
+    Composition: 1703
+    IconPath: Planets/24
+    DiffuseMap:    Model/SpaceObjects/barren1.dds
+    SpecularMap:   
+    NormalMap:     Model/SpaceObjects/barren1_normal.png
+    EmissiveMap:   
+    SpecularPower: 0.5
+    Habitable: true
+    HabitableTileChance: 6
+    PopPerTile: [75, 125]
+    BaseFertility: 0
+    MoonTypes: [Barren,Desert,Volcanic,Ice]
+
+#New barren planet with big dried up riverbeds
+  - PlanetType:
+    Id: 46
+    Name: Barren_46
+    Category: Barren
+    AmbientCues: [sd_planet_barren_01, sd_planet_gasgiant_01]
+    Composition: 1704
+    IconPath: Planets/24
+    DiffuseMap:    Model/SpaceObjects/barren2.dds
+    SpecularMap:   
+    NormalMap:     Model/SpaceObjects/barren2_normal.png
+    EmissiveMap:   
+    SpecularPower: 0.5
+    Habitable: true
+    HabitableTileChance: 10
+    PopPerTile: [120, 180]
+    BaseFertility: 0
+    MoonTypes: [Barren,Desert,Volcanic,Ice]
+
+#new barren planet the most habitable?
+  - PlanetType:
+    Id: 47
+    Name: Barren_47
+    Category: Barren
+    AmbientCues: [sd_planet_barren_01, sd_planet_gasgiant_01]
+    Composition: 1719
+    IconPath: Planets/24
+    DiffuseMap:    Model/SpaceObjects/barren3.dds
+    SpecularMap:   
+    NormalMap:     Model/SpaceObjects/barren3_normal.png
+    EmissiveMap:   
+    SpecularPower: 0.5
+    Habitable: true
+    HabitableTileChance: 15
+    PopPerTile: [150, 180]
+    BaseFertility: 0
+    MoonTypes: [Barren,Desert,Volcanic,Ice]
+
   #################################################################
   # Volcanic
   - PlanetType:
@@ -323,6 +380,67 @@ Types:
     BaseFertility: [-0.5, 0.25]
     MoonTypes: [Barren,Ice]
 
+# New ice planet with massive frozen ocean in the middle
+  - PlanetType:
+    Id: 48
+    Name: Ice_48
+    Category: Ice
+    AmbientCues: [sd_planet_barren_01]
+    Composition: 1713
+    IconPath: Planets/17
+    DiffuseMap:    Model/SpaceObjects/ice4.dds
+    SpecularMap:   Model/SpaceObjects/ice4_specular.png
+    NormalMap:     Model/SpaceObjects/ice4_normal.png
+    EmissiveMap:   
+    SpecularPower: 4
+    AtmosphereType: [IceBlue]
+    Habitable: true
+    HabitableTileChance: [30, 55]
+    PopPerTile: [250, 400]
+    BaseFertility: [0.5, 1.0]
+    MinBaseFertility: 0.2
+    MoonTypes: [Barren,Ice]
+
+  # New ice planet with some liquid watter in the middle.
+  - PlanetType:
+    Id: 49 
+    Name: Ice_49 # TODO: GIVE DESCRIPTIVE NAMES BASED ON PLANET TEXTURE
+    Category: Ice
+    AmbientCues: [sd_planet_barren_01]
+    Composition: 1713
+    IconPath: Planets/17
+    DiffuseMap:    Model/SpaceObjects/ice5.dds
+    SpecularMap:   Model/SpaceObjects/ice5_specular.png
+    NormalMap:     Model/SpaceObjects/ice5_normal.png
+    EmissiveMap:   
+    SpecularPower: 4
+    AtmosphereType: [IceBlue]
+    Habitable: true
+    HabitableTileChance: [35, 80]
+    PopPerTile: [100, 600]
+    BaseFertility: [0.7, 1.2]
+    MoonTypes: [Barren,Ice]
+
+  # Ice, almost barren
+  - PlanetType:
+    Id: 50 
+    Name: Ice_50 # TODO: GIVE DESCRIPTIVE NAMES BASED ON PLANET TEXTURE
+    Category: Ice
+    AmbientCues: [sd_planet_barren_01]
+    Composition: 1713
+    IconPath: Planets/17
+    DiffuseMap:    Model/SpaceObjects/ice6.dds
+    SpecularMap:   Model/SpaceObjects/ice6_specular.png
+    NormalMap:     Model/SpaceObjects/ice6_normal.png
+    EmissiveMap:   
+    SpecularPower: 4
+    AtmosphereType: [IceBlue]
+    Habitable: true
+    HabitableTileChance: [20, 50]
+    PopPerTile: [100, 180]
+    BaseFertility: [-0.5, 0.25]
+    MoonTypes: [Barren,Ice]
+
   #################################################################
   # Swamp
   - PlanetType:
@@ -382,10 +500,74 @@ Types:
     AtmosphereType: [SwampAqua,Clouds]
     Habitable: true
     HabitableTileChance: 40
-    PopPerTile: [100, 500]
+    PopPerTile: [100, 400]
     BaseFertility: [0.25, 1.2]
     MinBaseFertility: 0.8
     MoonTypes: [Barren,Desert,Volcanic,Ice]
+
+ # New Swamp Planet, with riverbeds and some dry land
+  - PlanetType:
+    Id: 51 
+    Name: Swamp_51
+    Category: Swamp
+    AmbientCues: [sd_planet_forest_01]
+    Composition: 1715
+    IconPath: Planets/19
+    DiffuseMap:    Model/SpaceObjects/swamp1.dds
+    SpecularMap:   Model/SpaceObjects/swamp1_specular.png
+    NormalMap:     Model/SpaceObjects/swamp1_normal.png
+    EmissiveMap:   
+    SpecularPower: 4
+    AtmosphereType: [SwampAqua,Clouds]
+    Habitable: true
+    HabitableTileChance: [45, 70]
+    PopPerTile: [180, 280]
+    BaseFertility: [0.5, 1.3]
+    MinBaseFertility: 0.8
+    MoonTypes: [Barren,Desert,Volcanic,Ice]
+
+  # New Swamp Planet, less habitabe but ferile
+  - PlanetType:
+    Id: 52
+    Name: Swamp_52 # TODO: GIVE DESCRIPTIVE NAMES BASED ON PLANET TEXTURE
+    Category: Swamp
+    AmbientCues: [sd_planet_forest_01]
+    Composition: 1715
+    IconPath: Planets/19
+    DiffuseMap:    Model/SpaceObjects/swamp2.dds
+    SpecularMap:   Model/SpaceObjects/swamp2_specular.png
+    NormalMap:     Model/SpaceObjects/swamp2_normal.png
+    EmissiveMap:   
+    SpecularPower: 4
+    AtmosphereType: [SwampAqua,Clouds]
+    Habitable: true
+    HabitableTileChance: [15, 35]
+    PopPerTile: [120, 220]
+    BaseFertility: [0.9, 1.5]
+    MinBaseFertility: 1.0
+    MoonTypes: [Barren,Desert,Volcanic,Ice]
+
+  # New swamp planet, with moutains, less pop and fertility
+  - PlanetType:
+    Id: 53
+    Name: Swamp_53 # TODO: GIVE DESCRIPTIVE NAMES BASED ON PLANET TEXTURE
+    Category: Swamp
+    AmbientCues: [sd_planet_forest_01]
+    Composition: 1715
+    IconPath: Planets/19
+    DiffuseMap:    Model/SpaceObjects/swamp3.dds
+    SpecularMap:   Model/SpaceObjects/swamp3_specular.png
+    NormalMap:     Model/SpaceObjects/swamp3_normal.png
+    EmissiveMap:   
+    SpecularPower: 4
+    AtmosphereType: [SwampAqua,Clouds]
+    Habitable: true
+    HabitableTileChance: [10, 30]
+    PopPerTile: [90, 200]
+    BaseFertility: [0.25, 1.2]
+    MinBaseFertility: 0.8
+    MoonTypes: [Barren,Desert,Volcanic,Ice]
+
 
   #################################################################
   # Oceanic 
@@ -441,6 +623,68 @@ Types:
     DiffuseMap:    Model/SpaceObjects/planet_tex21_2048x1024.dds
     SpecularMap:   Model/SpaceObjects/planet_tex21_spec.dds
     NormalMap:     Model/SpaceObjects/planet_tex21_normal.dds
+    EmissiveMap:   
+    SpecularPower: 4
+    AtmosphereType: [OceanicBlue,Clouds]
+    Habitable: true
+    HabitableTileChance: [50, 85]
+    PopPerTile: [150, 250]
+    BaseFertility: [1.3, 1.8]
+    MoonTypes: [Barren,Desert,Volcanic,Ice]
+
+  # New Oceanic planet with lower temperature,one bigger continent partly covered with snow
+  - PlanetType:
+    Id: 54
+    Name: Oceanic_54 # TODO: GIVE DESCRIPTIVE NAMES BASED ON PLANET TEXTURE
+    Category: Oceanic
+    AmbientCues: [sd_planet_water_01]
+    Composition: 1716
+    IconPath: Planets/21
+    DiffuseMap:    Model/SpaceObjects/frigidWaterworld.dds
+    SpecularMap:   Model/SpaceObjects/frigidWaterworld_specular.png
+    NormalMap:     Model/SpaceObjects/frigidWaterworld_normal.png
+    EmissiveMap:   
+    SpecularPower: 4
+    AtmosphereType: [OceanicBlue,Clouds]
+    Habitable: true
+    HabitableTileChance: [40, 60]
+    PopPerTile: [200, 400]
+    BaseFertility: [0.5, 3.5]
+    MinBaseFertility: 1
+    MoonTypes: [Barren,Desert,Volcanic,Ice]
+      
+  # New Oceanic planet, Solid continents on the poles, one covered with ice
+  - PlanetType:
+    Id: 55
+    Name: Oceanic_55 # TODO: GIVE DESCRIPTIVE NAMES BASED ON PLANET TEXTURE
+    Category: Oceanic
+    AmbientCues: [sd_planet_water_01]
+    Composition: 1716
+    IconPath: Planets/21
+    DiffuseMap:    Model/SpaceObjects/waterworld3.dds
+    SpecularMap:   Model/SpaceObjects/waterworld3_specular.png
+    NormalMap:     Model/SpaceObjects/waterworld3_normal.png
+    EmissiveMap:   
+    SpecularPower: 4
+    AtmosphereType: [OceanicBlue,Clouds]
+    Habitable: true
+    HabitableTileChance: [15, 45]
+    PopPerTile: [100, 300]
+    BaseFertility: [-0.5, 2.5]
+    MinBaseFertility: 1.2
+    MoonTypes: [Barren,Desert,Volcanic,Ice]
+
+  # New oceanic planet with bigged green islands
+  - PlanetType:
+    Id: 56
+    Name: Oceanic_56 # TODO: GIVE DESCRIPTIVE NAMES BASED ON PLANET TEXTURE
+    Category: Oceanic
+    AmbientCues: [sd_planet_water_01]
+    Composition: 1716
+    IconPath: Planets/21
+    DiffuseMap:    Model/SpaceObjects/waterworld4.dds
+    SpecularMap:   Model/SpaceObjects/waterworld4_specular.png
+    NormalMap:     Model/SpaceObjects/waterworld4_normal.png
     EmissiveMap:   
     SpecularPower: 4
     AtmosphereType: [OceanicBlue,Clouds]
@@ -515,6 +759,69 @@ Types:
     Scale: 1.5
     MoonTypes: [Barren,Desert,Volcanic]
   
+ # New Desert with massive the desert eye
+  - PlanetType:
+    Id: 57 
+    Name: Desert_57
+    Category: Desert
+    AmbientCues: [sd_planet_barren_01]
+    Composition: 1710
+    IconPath: Planets/14
+    DiffuseMap:    Model/SpaceObjects/desert1.dds
+    SpecularMap:   
+    NormalMap:     Model/SpaceObjects/desert1_normal.png
+    EmissiveMap:   
+    SpecularPower: 0.5
+    AtmosphereType: [DesertOrange]
+    Habitable: true
+    HabitableTileChance: [16, 40]
+    PopPerTile: [100, 400]
+    BaseFertility: [-1.0, 1]
+    MinBaseFertility: 0.4
+    MoonTypes: [Barren,Desert,Volcanic]
+    
+  # new Desert with dried out riverbeds
+  - PlanetType:
+    Id: 58
+    Name: Desert_58 # TODO: GIVE DESCRIPTIVE NAMES BASED ON PLANET TEXTURE
+    Category: Desert
+    AmbientCues: [sd_planet_barren_01]
+    Composition: 1710
+    IconPath: Planets/14
+    DiffuseMap:    Model/SpaceObjects/desert2.dds
+    SpecularMap:   
+    NormalMap:     Model/SpaceObjects/desert2_normal.png
+    EmissiveMap:   
+    SpecularPower: 0.5
+    AtmosphereType: [DesertOrange]
+    Habitable: true
+    HabitableTileChance: [45, 65]
+    PopPerTile: [75, 300]
+    BaseFertility: [-0.1, 0.5]
+    MinBaseFertility: 0.25
+    MoonTypes: [Barren,Desert,Volcanic]
+
+  # New Desert, with patches of green
+  - PlanetType:
+    Id: 59
+    Name: Desert_59
+    Category: Desert
+    AmbientCues: [sd_planet_barren_01]
+    Composition: 1710
+    IconPath: Planets/14
+    DiffuseMap:    Model/SpaceObjects/desert3.dds
+    SpecularMap:   
+    NormalMap:     Model/SpaceObjects/desert3_normal.png
+    EmissiveMap:   
+    SpecularPower: 0.5
+    AtmosphereType: [DesertOrange]
+    Habitable: true
+    HabitableTileChance: [50, 75]
+    PopPerTile: [180, 400]
+    BaseFertility: [0.2, 0.7]
+    MinBaseFertility: 0.4
+    Scale: 1.1
+    MoonTypes: [Barren,Desert,Volcanic]
   #################################################################
   # Tundra
   - PlanetType:
@@ -574,6 +881,66 @@ Types:
     HabitableTileChance: [35, 65]
     PopPerTile: [150, 250]
     BaseFertility: [0.25, 1.5]
+    MoonTypes: [Barren,Desert,Volcanic,Ice]
+
+ # New Tundra with lakes and rivers, verry habitabe and fertile
+  - PlanetType:
+    Id: 60 
+    Name: Tundra_60
+    Category: Tundra
+    AmbientCues: [sd_planet_barren_01]
+    Composition: 1707
+    IconPath: Planets/11
+    DiffuseMap:    Model/SpaceObjects/tundra1.dds
+    SpecularMap:   Model/SpaceObjects/tundra1_specular.png
+    NormalMap:     Model/SpaceObjects/tundra1_normal.png
+    EmissiveMap:   
+    SpecularPower: 4
+    AtmosphereType: [TundraBlue,Clouds]
+    Habitable: true
+    HabitableTileChance: [30, 52]
+    PopPerTile: [250, 400]
+    BaseFertility: [0.7, 1.5]
+    MoonTypes: [Barren,Desert,Volcanic,Ice]
+    
+  # New Tundra, with deser patches
+  - PlanetType:
+    Id: 61
+    Name: Tundra_61
+    Category: Tundra
+    AmbientCues: [sd_planet_barren_01]
+    Composition: 1707
+    IconPath: Planets/11
+    DiffuseMap:    Model/SpaceObjects/tundra2.dds
+    SpecularMap:   
+    NormalMap:     Model/SpaceObjects/tundra2_normal.png
+    EmissiveMap:   
+    SpecularPower: 4
+    AtmosphereType: [TundraBlue,Clouds]
+    Habitable: true
+    HabitableTileChance: [20, 40]
+    PopPerTile: [200, 350]
+    BaseFertility: [0.25, 1]
+    MoonTypes: [Barren,Desert,Volcanic,Ice]
+
+  # Tundra, with swnow patches
+  - PlanetType:
+    Id: 62
+    Name: Tundra_62
+    Category: Tundra
+    AmbientCues: [sd_planet_barren_01]
+    Composition: 1707
+    IconPath: Planets/11
+    DiffuseMap:    Model/SpaceObjects/tundra3.dds
+    SpecularMap:   Model/SpaceObjects/tundra3_specular.png
+    NormalMap:     Model/SpaceObjects/tundra3_normal.png
+    EmissiveMap:   
+    SpecularPower: 4
+    AtmosphereType: [TundraBlue,Clouds]
+    Habitable: true
+    HabitableTileChance: [20, 40]
+    PopPerTile: [150, 280]
+    BaseFertility: [0.2, 0.8]
     MoonTypes: [Barren,Desert,Volcanic,Ice]
   
   #################################################################
@@ -636,6 +1003,67 @@ Types:
     HabitableTileChance: [35, 70]
     PopPerTile: [200, 350]
     BaseFertility: [-0.5, 1.5]
+    MoonTypes: [Barren,Desert,Volcanic,Ice]
+
+  # New Steppe with big lakes
+  - PlanetType:
+    Id: 63
+    Name: Steppe_63 # TODO: GIVE DESCRIPTIVE NAMES BASED ON PLANET TEXTURE
+    Category: Steppe
+    AmbientCues: [sd_planet_forest_01]
+    Composition: 1714
+    IconPath: Planets/18
+    DiffuseMap:    Model/SpaceObjects/steppe.dds
+    SpecularMap:   Model/SpaceObjects/steppe_specular.png
+    NormalMap:     Model/SpaceObjects/steppe_normal.png
+    EmissiveMap:   
+    SpecularPower: 4
+    AtmosphereType: [SteppeYellow,Clouds]
+    Habitable: true
+    HabitableTileChance: [15, 35]
+    PopPerTile: [150, 270]
+    BaseFertility: [0.25, 1.5]
+    MinBaseFertility: 0.7
+    MoonTypes: [Barren,Desert,Volcanic,Ice]
+    
+  # New Steppe with big desert in the middle
+  - PlanetType:
+    Id: 64
+    Name: Steppe_64 # TODO: GIVE DESCRIPTIVE NAMES BASED ON PLANET TEXTURE
+    Category: Steppe
+    AmbientCues: [sd_planet_forest_01]
+    Composition: 1714
+    IconPath: Planets/18
+    DiffuseMap:    Model/SpaceObjects/steppe2.dds
+    SpecularMap:   
+    NormalMap:     Model/SpaceObjects/steppe2_normal.png
+    EmissiveMap:   
+    SpecularPower: 4
+    AtmosphereType: [SteppeYellow,Clouds]
+    Habitable: true
+    HabitableTileChance: [15, 45]
+    PopPerTile: [150, 300]
+    BaseFertility: [0.20, 1.0]
+    MoonTypes: [Barren,Desert,Volcanic,Ice]
+
+  # Steppe
+  - PlanetType:
+    Id: 65
+    Name: Steppe_65 # TODO: GIVE DESCRIPTIVE NAMES BASED ON PLANET TEXTURE
+    Category: Steppe
+    AmbientCues: [sd_planet_forest_01]
+    Composition: 1714
+    IconPath: Planets/18
+    DiffuseMap:    Model/SpaceObjects/steppe3.dds
+    SpecularMap:   
+    NormalMap:     Model/SpaceObjects/steppe3_normal.png
+    EmissiveMap:   
+    SpecularPower: 4
+    AtmosphereType: [SteppeYellow,Clouds]
+    Habitable: true
+    HabitableTileChance: [35, 70]
+    PopPerTile: [200, 350]
+    BaseFertility: [0.5, 1.5]
     MoonTypes: [Barren,Desert,Volcanic,Ice]
 
   #################################################################
@@ -758,6 +1186,68 @@ Types:
     PopPerTile: [300, 500]
     BaseFertility: [1, 1.6]
     MinBaseFertility: 0.6
+    MoonTypes: [Barren,Desert,Volcanic,Ice]
+
+#New terran
+  - PlanetType:
+    Id: 66
+    Name: Terran_66 # TODO: GIVE DESCRIPTIVE NAMES BASED ON PLANET TEXTURE
+    Category: Terran
+    AmbientCues: [sd_planet_forest_01]
+    Composition: 1709
+    IconPath: Planets/13
+    DiffuseMap:    Model/SpaceObjects/terran1.dds
+    SpecularMap:   Model/SpaceObjects/terran1_specular.png
+    NormalMap:     Model/SpaceObjects/terran1_normal.png
+    EmissiveMap:   
+    SpecularPower: 4
+    AtmosphereType: [TerranBlue,Clouds]
+    PlanetTile: Terran_2
+    Habitable: true
+    HabitableTileChance: 55
+    PopPerTile: [400, 650]
+    BaseFertility: [0.9, 1.6]
+    MoonTypes: [Barren,Desert,Volcanic,Ice]
+
+  - PlanetType:
+    Id: 67 
+    Name: Terran_67
+    Category: Terran
+    AmbientCues: [sd_planet_forest_01]
+    Composition: 1717
+    IconPath: Planets/22
+    DiffuseMap:    Model/SpaceObjects/terran2.dds
+    SpecularMap:   Model/SpaceObjects/terran2_specular.png
+    NormalMap:     Model/SpaceObjects/terran2_normal.png
+    EmissiveMap:   
+    SpecularPower: 4
+    AtmosphereType: [TerranBlue,Clouds]
+    PlanetTile: Terran_3
+    Habitable: true
+    HabitableTileChance: [30, 50]
+    PopPerTile: [300, 600]
+    BaseFertility: [0.5, 1.9]
+    MinBaseFertility: 0.8
+    MoonTypes: [Barren,Desert,Volcanic,Ice]
+
+  - PlanetType:
+    Id: 68
+    Name: Terran_68 # TODO: GIVE DESCRIPTIVE NAMES BASED ON PLANET TEXTURE
+    Category: Terran
+    AmbientCues: [sd_planet_forest_01]
+    Composition: 1720
+    IconPath: Planets/25
+    DiffuseMap:    Model/SpaceObjects/terran3.dds
+    SpecularMap:   Model/SpaceObjects/terran3_specular.png
+    NormalMap:     Model/SpaceObjects/terran3_normal.png
+    EmissiveMap:   
+    SpecularPower: 4
+    AtmosphereType: [TerranBlue,Clouds]
+    Habitable: true
+    HabitableTileChance: [50, 60]
+    PopPerTile: [300, 600]
+    BaseFertility: [-0.2, 1.5]
+    MinBaseFertility: 0.8
     MoonTypes: [Barren,Desert,Volcanic,Ice]
 
   #################################################################
