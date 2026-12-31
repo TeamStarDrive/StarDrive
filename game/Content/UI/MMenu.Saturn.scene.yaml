@@ -31,6 +31,8 @@ WaveGap: 10
 #  - [Turn,              Range[delay], yaw_per_sec, pitch_per_sec, bank_per_sec] #! turns about its own up axis (yaw,
 #     ! + to its right) and its own right axis (pitch, + up), in degrees a second, and moves forward with spawn speed;
 #     ! bank_per_sec, which can be left out, banks it to its right as it turns, and it stays banked
+# A step the game does not know is passed over, with a warning in the log; a group with no AI steps, or none the
+# game knows, keeps its ships where they spawn, or as one of the Waves ends its wave at once.
 
 # Supported object types:
 # All RoleName's such as "fighter", "corvette", "frigate", "cruiser", "capital", "station", etc..

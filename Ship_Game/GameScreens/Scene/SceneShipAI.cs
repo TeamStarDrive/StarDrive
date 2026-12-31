@@ -15,6 +15,8 @@ namespace Ship_Game.GameScreens.Scene
         SceneAction Current;
         int State;
         float Delay; // seconds out of sight before its first state (4094)
+        bool Started; // it has started a step the game knows (4100)
+        public bool Parked { get; private set; } // it has none, so it stays where it spawned (4100)
         public bool Finished { get; private set; }
         public float ThrusterHeat { get; private set; }
         public float ThrusterLength { get; private set; } = 1f;
@@ -32,7 +34,7 @@ namespace Ship_Game.GameScreens.Scene
 
         public void Update(SceneObj ship, FixedSimTime timeStep)
         {
-            if (Finished)
+            if (Finished || Parked)
                 return;
 
             // it waits in deep space, then starts from its spawn place (4094)
@@ -50,10 +52,24 @@ namespace Ship_Game.GameScreens.Scene
                 ship.BankDegrees = 0f;
             }
 
-            if (Current == null)
+            // a step the game does not know is passed over in the same frame (4099)
+            while (Current == null)
             {
+                if (State < 0 || State >= States.Length)
+                {
+                    // past its steps it is done, or parked where it spawned if it never started one it knows (4100)
+                    Parked = !Started;
+                    Finished = Started;
+                    return;
+                }
                 Current = States[State]();
+                if (Current == null)
+                {
+                    ++State;
+                    continue;
+                }
                 Current.Initialize(ship);
+                Started = true;
             }
 
             bool done = Current.Update(timeStep);

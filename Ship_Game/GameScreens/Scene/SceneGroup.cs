@@ -34,15 +34,13 @@ namespace Ship_Game.GameScreens.Scene
         internal bool InWaves; // the scene starts it again, one wave after another, in place of the group itself
         public string GroupName => Name;
         public bool Gone => AllObjects.IsEmpty;
+        readonly Array<string> UnknownSteps = new(); // AI step names already warned about (4099)
 
         SceneAction CreateAction(object[] descriptor)
         {
-            string name = descriptor.Length > 0 ? descriptor[0] as string : null;
+            string name = descriptor != null && descriptor.Length > 0 ? descriptor[0] as string : null;
             if (name == null)
-            {
-                Log.Error("Expected AI Action ID as first parameter: - [id, arg1, arg2, ...]");
-                return new IdlingInDeepSpace(1f);
-            }
+                return PassOver("", $"Main Menu group '{Name}' has an AI step with no name, passed over");
 
             object GetArgument(int arg)
             {
@@ -73,17 +71,30 @@ namespace Ship_Game.GameScreens.Scene
                 case "GoToState":         return new GoToState(Float(1), Int(2));
                 case "SetSpawnPos":       return new SetSpawnPos();
                 case "BuildSections":     return new BuildSections();
-                default:
-                    Log.Warning($"Unrecognized AI State: '{name}'");
-                    return null;
+                default: return PassOver(name, $"Unrecognized AI State: '{name}' in group '{Name}', passed over");
             }
+        }
+
+        // the ship's AI passes over a step it cannot make, with one warning a group for each (4099)
+        SceneAction PassOver(string step, string warning)
+        {
+            if (!UnknownSteps.Contains(step))
+            {
+                UnknownSteps.Add(step);
+                Log.Warning(warning);
+            }
+            return null;
         }
 
         ISceneShipAI CreateAI()
         {
             var states = new Array<Func<SceneAction>>();
 
-            foreach (object[] state in AI)
+            // warns of a group with no AI steps, whose ships then stay where they spawn (4100)
+            object[][] steps = AI ?? Empty<object[]>.Array;
+            if (steps.Length == 0)
+                Log.Warning($"Main Menu group '{Name}' has no AI steps: its ships stay where they spawn");
+            foreach (object[] state in steps)
             {
                 states.Add(() => CreateAction(state));
             }
@@ -198,10 +209,16 @@ namespace Ship_Game.GameScreens.Scene
                 ship.Update(timeStep);
 
             // if all ship AI's have finished, create a new one
-            foreach (var ship in AllObjects)
-                if (ship.AI.Finished)
+            for (int i = AllObjects.Count - 1; i >= 0; --i)
+            {
+                SceneObj ship = AllObjects[i];
+                // a wave parked for want of steps it knows ends at once, so the next wave comes (4100)
+                if (ship.AI.Finished || InWaves && ship.AI.Parked)
+                {
                     ship.Destroy();
-            AllObjects.RemoveAll(ship => ship.AI.Finished);
+                    AllObjects.RemoveAt(i);
+                }
+            }
             if (AllObjects.IsEmpty && !InWaves)
                 CreateShips(Scene, screen);
         }
