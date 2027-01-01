@@ -18,6 +18,7 @@
   <sound_attack>stone_smallimpact11</sound_attack>
   
   <Cost>25</Cost>
+  <BasicDesign>Skeleton Basic</BasicDesign>
   <TeamCount>5</TeamCount>
   <UnitArmor>2</UnitArmor>
   <UnitHP>20</UnitHP>

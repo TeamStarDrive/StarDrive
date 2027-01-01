@@ -12,27 +12,29 @@ namespace UnitTests.Troops;
 /// A troop design is a plain-text file like a ship design: Version, Name, Troop (the troop type) and Weapons, one weapon
 /// for every figure (a fireteam of 4 soldiers, or one vehicle) or a ';' list that fills the figures in order, the last
 /// repeating. A design naming an unknown troop
-/// type or weapon is skipped, and so is a file that cannot be read. A troop type's premade design is the design with its
-/// name; a new troop's units get its weapons, and a troop type with no premade design is left out at load.
+/// type or weapon is skipped, and so is a file that cannot be read. A troop type's premade design is the design its
+/// BasicDesign names (4105); a new troop's units get its weapons, and a troop type whose BasicDesign names no design for it
+/// is left out at load.
 /// </summary>
 [TestClass]
 public class TroopDesignTests : StarDriveTest
 {
     const string Rifle = "TEST_DesignRifle";
     const string Launcher = "TEST_DesignLauncher";
+    const string MarineBasic = "Space Marine Basic";
     readonly TroopDesign MarineDesign;
 
     public TroopDesignTests()
     {
         CreateUniverseAndPlayerEmpire();
-        ResourceManager.GetTroopDesign("Space Marine", out MarineDesign);
-        ResourceManager.RemoveTroopDesignForTesting("Space Marine");
+        ResourceManager.GetTroopDesign(MarineBasic, out MarineDesign);
+        ResourceManager.RemoveTroopDesignForTesting(MarineBasic);
     }
 
     [TestCleanup]
     public void RestoreContent()
     {
-        ResourceManager.RemoveTroopDesignForTesting("Space Marine");
+        ResourceManager.RemoveTroopDesignForTesting(MarineBasic);
         if (MarineDesign != null)
             ResourceManager.AddTroopDesignForTesting(MarineDesign);
         ResourceManager.RemoveGroundWeaponForTesting(Rifle);
@@ -142,7 +144,7 @@ public class TroopDesignTests : StarDriveTest
         AddWeapon(Rifle);
         AddWeapon(Launcher);
         ResourceManager.AddTroopDesignForTesting(
-            TroopDesign.Parse("Space Marine", $"Version=4\nName=Space Marine\nTroop=Space Marine\nWeapons={Rifle};{Launcher}\n"));
+            TroopDesign.Parse(MarineBasic, $"Version=4\nName={MarineBasic}\nTroop=Space Marine\nWeapons={Rifle};{Launcher}\n"));
 
         Troop marine = ResourceManager.CreateTroop("Space Marine", null);
 
@@ -211,7 +213,7 @@ public class TroopDesignTests : StarDriveTest
             UID = Launcher, Name = Launcher, GroundDamageSoft = 6f, GroundDamageHard = 6f, HitChance = 50f, FireDelay = 5f, GroundMount = GroundMount.Infantry,
         });
         ResourceManager.AddTroopDesignForTesting(
-            TroopDesign.Parse("Space Marine", $"Version=4\nName=Space Marine\nTroop=Space Marine\nWeapons={Rifle}; {Rifle}; {Launcher}; {Launcher}; {Rifle}\n"));
+            TroopDesign.Parse(MarineBasic, $"Version=4\nName={MarineBasic}\nTroop=Space Marine\nWeapons={Rifle}; {Rifle}; {Launcher}; {Launcher}; {Rifle}\n"));
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop template), "setup: the Space Marine loaded");
         Assert.IsNull(template.Units, "setup: the troop type has no units of its own");
 
@@ -225,8 +227,28 @@ public class TroopDesignTests : StarDriveTest
     {
         AddWeapon(Rifle);
         ResourceManager.AddTroopDesignForTesting(
-            TroopDesign.Parse("Space Marine", $"Version=4\nName=Space Marine\nTroop=Spider Tank\nWeapons={Rifle}\n"));
-        Assert.IsNull(ResourceManager.PremadeTroopDesign("Space Marine"));
+            TroopDesign.Parse(MarineBasic, $"Version=4\nName={MarineBasic}\nTroop=Spider Tank\nWeapons={Rifle}\n"));
+        Assert.IsNull(ResourceManager.PremadeTroopDesign("Space Marine"), "the design its BasicDesign names is another body's");
+    }
+
+    [TestMethod]
+    public void ATroopTypesPremadeDesignIsTheOneItsBasicDesignNamesNotTheOneWithItsName()
+    {
+        AddWeapon(Rifle);
+        AddWeapon(Launcher);
+        ResourceManager.AddTroopDesignForTesting(
+            TroopDesign.Parse(MarineBasic, $"Version=4\nName={MarineBasic}\nTroop=Space Marine\nWeapons={Rifle}\n"));
+        ResourceManager.AddTroopDesignForTesting(
+            TroopDesign.Parse("Space Marine", $"Version=4\nName=Space Marine\nTroop=Space Marine\nWeapons={Launcher}\n"));
+        try
+        {
+            AssertEqual(MarineBasic, ResourceManager.GetTroopTemplate("Space Marine").BasicDesign, "setup: the body names its basic design");
+            AssertEqual(MarineBasic, ResourceManager.PremadeTroopDesign("Space Marine")?.Name, "the design it names (4105)");
+        }
+        finally
+        {
+            ResourceManager.RemoveTroopDesignForTesting("Space Marine");
+        }
     }
 
     [TestMethod]
@@ -234,16 +256,19 @@ public class TroopDesignTests : StarDriveTest
     {
         Assert.IsTrue(ResourceManager.GetTroopTemplate("Space Marine", out Troop marine), "setup: the Space Marine loaded");
         Troop noDesign = new() { Name = "TEST_NoDesign" };
-        Array<Troop> troops = new() { marine, noDesign };
-        Map<string, Troop> byName = new() { { marine.Name, marine }, { noDesign.Name, noDesign } };
+        Troop missing = new() { Name = "TEST_MissingDesign", BasicDesign = "TEST_NoSuchDesign" };
+        Troop others = new() { Name = "TEST_OthersDesign", BasicDesign = MarineBasic };
+        Array<Troop> troops = new() { marine, noDesign, missing, others };
+        Map<string, Troop> byName = new() { { marine.Name, marine }, { noDesign.Name, noDesign }, { missing.Name, missing }, { others.Name, others } };
         AddWeapon(Rifle);
         ResourceManager.AddTroopDesignForTesting(
-            TroopDesign.Parse("Space Marine", $"Version=4\nName=Space Marine\nTroop=Space Marine\nWeapons={Rifle}\n"));
+            TroopDesign.Parse(MarineBasic, $"Version=4\nName={MarineBasic}\nTroop=Space Marine\nWeapons={Rifle}\n"));
 
         ResourceManager.LeaveOutTroopsWithoutADesign(troops, byName);
 
-        CollectionAssert.AreEqual(new[] { marine }, troops.ToArray(), "only the troop with a premade design stays");
-        Assert.IsTrue(byName.ContainsKey(marine.Name) && !byName.ContainsKey(noDesign.Name), "and only it can be found by name");
+        CollectionAssert.AreEqual(new[] { marine }, troops.ToArray(),
+            "only the troop whose BasicDesign names a design for it stays: not one naming none, a missing one or another body's (4105)");
+        Assert.IsTrue(byName.ContainsKey(marine.Name) && byName.Count == 1, "and only it can be found by name");
     }
 
     [TestMethod]

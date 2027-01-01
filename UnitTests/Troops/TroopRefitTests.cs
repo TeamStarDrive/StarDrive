@@ -424,7 +424,7 @@ public class TroopRefitTests : StarDriveTest
             popup.LoadContent();
             var rows = popup.RowsForTesting;
 
-            CollectionAssert.AreEqual(new[] { "Space Marine", "Space Marine", "TEST_Plasmas, earlier gear", "TEST_Rifles" },
+            CollectionAssert.AreEqual(new[] { "Space Marine", "Space Marine Basic", "TEST_Plasmas, earlier gear", "TEST_Rifles" },
                                       rows.Select(r => r.ShownName).ToArray(),
                                       "one type, its designs by name; the squad on the design and the vehicle are left out");
             ArmoryRefitScreen.RefitRow type = rows[0];

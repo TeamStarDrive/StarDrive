@@ -748,7 +748,7 @@ namespace Ship_Game
         {
             batch.DrawString(Font20, t.DisplayNameEmpire(P.Owner), bCursor, TextColor);
             bCursor.Y += Font20.LineSpacing + 2;
-            if (t.Design.NotEmpty() && t.Design != t.Name)
+            if (t.HasOwnDesign)
             {
                 batch.DrawString(Font12, t.Design, bCursor, Color.Orange);
                 bCursor.Y += Font12.LineSpacing + 2;

@@ -775,9 +775,11 @@ namespace Ship_Game
         }
 
         public static TroopDesign PremadeTroopDesign(string troopType)
-        {
-            return GetTroopDesign(troopType, out TroopDesign design) && design.Troop == troopType ? design : null;
-        }
+            => troopType != null && GetTroopTemplate(troopType, out Troop body) ? BasicDesignOf(body) : null;
+
+        // the TroopDesigns design the body names as its BasicDesign (4105)
+        static TroopDesign BasicDesignOf(Troop body)
+            => GetTroopDesign(body.BasicDesign, out TroopDesign design) && design.Troop == body.Name ? design : null;
 
         static void LoadTroopDesigns()
         {
@@ -791,6 +793,12 @@ namespace Ship_Game
                 TroopDesign design = ReadTroopDesign(files[i], source);
                 if (design == null || !IsValidTroopDesign(design, source))
                     continue;
+                // a body's basic design, the one its BasicDesign names (4105)
+                if (TroopsDict[design.Troop].BasicDesign != design.Name)
+                {
+                    Log.Warning($"Troop design '{design.Name}' at {source} is left out: it is not the BasicDesign of {design.Troop}");
+                    continue;
+                }
                 if (TroopDesignsDict.ContainsKey(design.Name))
                     Log.Warning($"Troop design '{design.Name}' at {source} replaces another design of the same name");
                 design.IsPremade = true;
@@ -1148,7 +1156,7 @@ namespace Ship_Game
         }
 
         static float BodyCostOf(Troop template)
-            => Math.Max(template.Cost - DesignGearCost(PremadeTroopDesign(template.Name), template), 0f);
+            => Math.Max(template.Cost - DesignGearCost(BasicDesignOf(template), template), 0f);
 
         public static float TroopBodyCost(string troopType)
         {
@@ -1247,10 +1255,12 @@ namespace Ship_Game
             for (int i = troops.Count - 1; i >= 0; --i)
             {
                 Troop troop = troops[i];
-                if (PremadeTroopDesign(troop.Name) != null)
+                if (BasicDesignOf(troop) != null)
                     continue;
 
-                Log.Warning($"Troop '{troop.Name}' is left out: TroopDesigns has no design named '{troop.Name}' with Troop={troop.Name}");
+                Log.Warning(troop.BasicDesign.IsEmpty()
+                    ? $"Troop '{troop.Name}' is left out: it names no BasicDesign"
+                    : $"Troop '{troop.Name}' is left out: TroopDesigns has no design named '{troop.BasicDesign}' with Troop={troop.Name}");
                 byName.Remove(troop.Name);
                 troops.RemoveAt(i);
             }

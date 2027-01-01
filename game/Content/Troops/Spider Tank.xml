@@ -21,6 +21,7 @@
   <sound_attack>sd_ground_spidertank_01</sound_attack>
   
   <Cost>100</Cost>
+  <BasicDesign>Spider Tank Basic</BasicDesign>
   <TeamCount>3</TeamCount>
   <UnitHP>400</UnitHP>
   <GearSlots>3</GearSlots>

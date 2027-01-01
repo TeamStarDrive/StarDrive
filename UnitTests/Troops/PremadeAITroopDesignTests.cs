@@ -32,7 +32,10 @@ public class PremadeAITroopDesignTests : StarDriveTest
     const string Rockets = "TEST_AIDRockets";
     const string Lancers = "TEST_AIDLancers";
     const string Broken = "TEST_AIDBroken";
+    const string Feeble = "TEST_AIDFeeble";
+    const string Feebles = "TEST_AIDFeebles";
     const string Marine = "Space Marine";
+    const string MarineBasic = "Space Marine Basic";
     readonly string Folder;
     readonly Planet Home;
 
@@ -57,7 +60,7 @@ public class PremadeAITroopDesignTests : StarDriveTest
         Write(Rockets, $"Weapons={Odd}\nObsolete=true\nDefault=true\n");
         Write(Lancers, $"Weapons={Strong}\n");
         Write(Broken, "Weapons=No Such Gun\n");
-        Write(Marine, $"Weapons={Weak}\n");
+        Write(MarineBasic, $"Weapons={Weak}\n");
         ResourceManager.LoadAITroopDesigns(new DirectoryInfo(Folder).GetFiles("*.troop"));
         Assert.IsNull(FieldSetup.ArmorWornBy(Enemy.AutomaticTroopDesign(Marine), 0), "setup: the AI has no armor, which would change every rating here");
     }
@@ -66,9 +69,9 @@ public class PremadeAITroopDesignTests : StarDriveTest
     public void RestoreContent()
     {
         Empire.AutomaticTroopDesignsOn = AutomaticDesignsWereOn;
-        foreach (string name in new[] { Rockets, Lancers, Broken, "TEST_AIDMine", "TEST_AIDResearch", "TEST_AIDTwin", "test_AIDTwin" })
+        foreach (string name in new[] { Rockets, Lancers, Broken, Feebles, "TEST_AIDMine", "TEST_AIDResearch", "TEST_AIDTwin", "test_AIDTwin" })
             ResourceManager.RemoveTroopDesignForTesting(name);
-        foreach (string uid in new[] { Meh, Odd, Weak, Better, Strong, Super })
+        foreach (string uid in new[] { Meh, Odd, Weak, Better, Strong, Super, Feeble })
             ResourceManager.RemoveGroundWeaponForTesting(uid);
         ResourceManager.PlayerTroopDesignsFolderForTesting = null;
         if (Directory.Exists(Folder))
@@ -125,7 +128,7 @@ public class PremadeAITroopDesignTests : StarDriveTest
         TroopDesign rockets = Design(Rockets);
         Assert.IsTrue(rockets is { IsAIDesign: true, IsPremade: false, IsPlayerDesign: false }, "a premade design for the AI (3188)");
         Assert.IsFalse(rockets.Obsolete || rockets.IsDefault, "the player's flags mean nothing in it");
-        Assert.AreEqual("Basic Rifle", Design(Marine).WeaponOf(0), "a body's premade design keeps its name");
+        Assert.AreEqual("Basic Rifle", Design(MarineBasic).WeaponOf(0), "a body's premade design keeps its name");
         Assert.IsNull(Design(Broken), "a design naming a weapon that does not exist is left out");
         Assert.IsFalse(ResourceManager.IsUsableTroopDesignName(Rockets), "the player cannot save a design by its name");
         string twins = Path.Combine(Folder, "twins");
@@ -208,9 +211,9 @@ public class PremadeAITroopDesignTests : StarDriveTest
                       "a race design the player marked obsolete is passed over for the next");
         foreach (TroopDesign design in ResourceManager.TroopDesigns.Where(d => d.IsAIDesign && d.Troop == Marine).ToArray())
             Player.SetObsolete(design, true);
-        Assert.AreSame(Design(Marine), Player.TroopDesignFor(Marine), "with none left, the body's premade design");
-        Assert.AreSame(Design(Marine), Player.BuildListTroopDesigns(Marine, withObsolete: false)[0], "which heads the build list");
-        Assert.IsFalse(Player.CanMarkObsolete(Design(Marine)), "and, being the fallback, cannot be marked obsolete");
+        Assert.AreSame(Design(MarineBasic), Player.TroopDesignFor(Marine), "with none left, the body's premade design");
+        Assert.AreSame(Design(MarineBasic), Player.BuildListTroopDesigns(Marine, withObsolete: false)[0], "which heads the build list");
+        Assert.IsFalse(Player.CanMarkObsolete(Design(MarineBasic)), "and, being the fallback, cannot be marked obsolete");
     }
 
     [TestMethod]
@@ -241,6 +244,22 @@ public class PremadeAITroopDesignTests : StarDriveTest
     }
 
     [TestMethod]
+    public void TheAIWeighsTheBodysBasicDesignWithItsOwnDesigns()
+    {
+        Empire.AutomaticTroopDesignsOn = false;
+        AddWeapon(Feeble, 0.5f);
+        string folder = Path.Combine(Folder, "feeble");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, Feebles + ".troop"), $"Version=4\nName={Feebles}\nTroop={Marine}\nWeapons={Feeble}\n");
+        ResourceManager.LoadAITroopDesigns(new DirectoryInfo(folder).GetFiles("*.troop"));
+        Unlock(Enemy, Feeble);
+        TroopDesign[] buildable = ResourceManager.TroopDesigns.Where(d => d.IsAIDesign && d.Troop == Marine && Enemy.CanBuildTroopDesign(d)).ToArray();
+        CollectionAssert.AreEqual(new[] { Design(Feebles) }, buildable, "setup: its one design for the body it can build is a feeble one");
+        Assert.AreSame(Design(MarineBasic), Enemy.TroopDesignFor(Marine),
+                       "it builds the body's basic design, stronger, which is no longer among its own designs (4105)");
+    }
+
+    [TestMethod]
     public void AnAISquadIsBuiltInTheAIsChoiceOfWhenItIsDone()
     {
         Unlock(Enemy, Odd, Weak);
@@ -257,7 +276,7 @@ public class PremadeAITroopDesignTests : StarDriveTest
     public void AnAISquadRefitsToThePremadeDesign()
     {
         Unlock(Enemy, Odd, Weak);
-        Assert.IsTrue(ResourceManager.TryCreateTroop(Design(Marine), Enemy, out Troop squad), "setup: a squad with Basic Rifles");
+        Assert.IsTrue(ResourceManager.TryCreateTroop(Design(MarineBasic), Enemy, out Troop squad), "setup: a squad with Basic Rifles");
         Home.AddTroop(squad);
         Enemy.StartMarkedRefits();
         QueueItem refit = Home.ConstructionQueue.Single(q => q.RefitTroop == squad);
@@ -293,7 +312,7 @@ public class PremadeAITroopDesignTests : StarDriveTest
         Assert.IsFalse(ArmoryLoadScreen.Shows(rockets, Player), "nor in the Armory");
         Assert.IsFalse(TroopChoiceScrollList.Offers(rockets, Player, vehicles: false), "nor offered for a ship's troops");
         Assert.IsFalse(ArmorySaveScreen.ListsAsSimilar(rockets, Marine, Player, "test_aid"), "nor among the save dialog's similar names");
-        Assert.IsTrue(ArmoryLoadScreen.Shows(Design(Marine), Player), "the Armory lists a body's premade design as before");
+        Assert.IsTrue(ArmoryLoadScreen.Shows(Design(MarineBasic), Player), "the Armory lists a body's premade design as before");
         TroopDesign research = TroopDesign.Parse("x", $"Version=4\nName=TEST_AIDResearch\nTroop={Marine}\nWeapons={Super}\n");
         research.IsPlayerDesign = true;
         Assert.IsTrue(ArmoryLoadScreen.Shows(research, Player), "and the player's own designs that need research");

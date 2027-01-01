@@ -112,11 +112,11 @@ public class TroopBuildListTests : StarDriveTest
         TroopDesign best = Player.AutomaticTroopDesign("Space Marine");
         Assert.IsTrue(best.IsAutomatic, "setup: the Space Marine has a best loadout");
 
-        CollectionAssert.AreEqual(new[] { best.Name, "TEST_Mike", "Space Marine" }.Concat(RaceDesigns(Player, "Space Marine"))
+        CollectionAssert.AreEqual(new[] { best.Name, "TEST_Mike", "Space Marine Basic" }.Concat(RaceDesigns(Player, "Space Marine"))
                                                                                  .Concat(new[] { "TEST_Alpha", "TEST_Zulu" }).ToArray(),
                                   Names(Player.BuildListTroopDesigns("Space Marine", withObsolete: false)),
                                   "a design the empire cannot build yet is left out");
-        CollectionAssert.AreEqual(new[] { Enemy.AutomaticTroopDesign("Space Marine").Name, "Space Marine" }.Concat(RaceDesigns(Enemy, "Space Marine")).ToArray(),
+        CollectionAssert.AreEqual(new[] { Enemy.AutomaticTroopDesign("Space Marine").Name, "Space Marine Basic" }.Concat(RaceDesigns(Enemy, "Space Marine")).ToArray(),
                                   Names(Enemy.BuildListTroopDesigns("Space Marine", withObsolete: false)),
                                   "an AI empire lists no player designs");
         Assert.AreEqual(0, Player.BuildListTroopDesigns("Spider Tank", withObsolete: true).Count, "nor a body the empire cannot build");
@@ -127,7 +127,7 @@ public class TroopBuildListTests : StarDriveTest
     {
         Player.UnlockEmpireTroop("Wyvern");
         TroopDesign wyvern = ResourceManager.PremadeTroopDesign("Wyvern");
-        CollectionAssert.AreEqual(new[] { "Wyvern" }, Names(Player.BuildListTroopDesigns("Wyvern", withObsolete: true)));
+        CollectionAssert.AreEqual(new[] { "Wyvern Basic" }, Names(Player.BuildListTroopDesigns("Wyvern", withObsolete: true)));
         Assert.IsFalse(Player.CanMarkObsolete(wyvern), "the creature's only design");
         Player.SetObsolete(wyvern, true);
         Assert.IsFalse(Player.IsObsolete(wyvern));
@@ -149,8 +149,8 @@ public class TroopBuildListTests : StarDriveTest
         Assert.IsTrue(before.Count == 0 && before != Player.ObsoletePremadeTroopDesigns,
                       "the marks are replaced whole, so a save reading them meanwhile never sees a list being changed");
         Assert.IsFalse(Enemy.IsObsolete(premade), "another empire keeps its own list");
-        CollectionAssert.DoesNotContain(Names(Player.BuildListTroopDesigns("Space Marine", withObsolete: false)), "Space Marine");
-        CollectionAssert.Contains(Names(Player.BuildListTroopDesigns("Space Marine", withObsolete: true)), "Space Marine");
+        CollectionAssert.DoesNotContain(Names(Player.BuildListTroopDesigns("Space Marine", withObsolete: false)), "Space Marine Basic");
+        CollectionAssert.Contains(Names(Player.BuildListTroopDesigns("Space Marine", withObsolete: true)), "Space Marine Basic");
 
         UState.StarDate = 1001f;
         SavedGame save = Universe.Save("UnitTest.TroopBuildList", throwOnError: true);
@@ -159,7 +159,7 @@ public class TroopBuildListTests : StarDriveTest
 
         Player.SetObsolete(premade, false);
         Assert.IsFalse(Player.IsObsolete(premade), "and can be taken back");
-        CollectionAssert.Contains(Names(Player.BuildListTroopDesigns("Space Marine", withObsolete: false)), "Space Marine");
+        CollectionAssert.Contains(Names(Player.BuildListTroopDesigns("Space Marine", withObsolete: false)), "Space Marine Basic");
     }
 
     [TestMethod]
@@ -321,7 +321,7 @@ public class TroopBuildListTests : StarDriveTest
             row.BuildIt();
 
         QueueItem[] queue = Homeworld.ConstructionQueueSnapshot;
-        CollectionAssert.AreEquivalent(new[] { null, "Space Marine", "TEST_Mine" }.Concat(RaceDesigns(Player, "Space Marine")).ToArray(),
+        CollectionAssert.AreEquivalent(new[] { null, "Space Marine Basic", "TEST_Mine" }.Concat(RaceDesigns(Player, "Space Marine")).ToArray(),
                                        queue.Select(q => q.TroopDesignName).ToArray());
         foreach (BuildableListItem row in rows)
         {

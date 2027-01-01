@@ -18,6 +18,7 @@
   <sound_attack>heavy_1</sound_attack>
   
   <Cost>25</Cost>
+  <BasicDesign>Antlion Basic</BasicDesign>
   <TeamCount>4</TeamCount>
   <UnitHP>60</UnitHP>
   <UnitDrawSize>1.5</UnitDrawSize>

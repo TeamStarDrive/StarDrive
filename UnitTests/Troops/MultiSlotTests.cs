@@ -279,7 +279,7 @@ public class MultiSlotTests : StarDriveTest
 
         TroopDesign premade = ResourceManager.PremadeTroopDesign("Spider Tank");
         TroopDesign twinPremade = Tanks($"{Cannon} + {Cannon}");
-        twinPremade.Name = "Spider Tank";
+        twinPremade.Name = premade.Name;
         try
         {
             ResourceManager.AddTroopDesignForTesting(twinPremade);

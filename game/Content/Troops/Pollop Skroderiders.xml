@@ -20,6 +20,7 @@
   <sound_attack>sd_ground_pollup_01</sound_attack>
   
   <Cost>80</Cost>
+  <BasicDesign>Pollop Skroderiders Basic</BasicDesign>
   <TeamCount>3</TeamCount>
   <UnitHP>40</UnitHP>
   <Movement>1</Movement>

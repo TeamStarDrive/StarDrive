@@ -181,13 +181,13 @@ public class PlayerTroopDesignTests : StarDriveTest
     {
         Directory.CreateDirectory(Folder);
         File.WriteAllText(Path.Combine(Folder, "TEST_Mine.troop"), Marines("TEST_Mine", Rifle).ToText());
-        File.WriteAllText(Path.Combine(Folder, "Space Marine.troop"), Marines("Space Marine", Rifle).ToText());
+        File.WriteAllText(Path.Combine(Folder, "Space Marine Basic.troop"), Marines("Space Marine Basic", Rifle).ToText());
         File.WriteAllText(Path.Combine(Folder, "TEST_Broken.troop"), Marines("TEST_Broken", "No Such Gun").ToText());
 
         ResourceManager.LoadPlayerTroopDesigns();
 
         Assert.IsTrue(ResourceManager.GetTroopDesign("TEST_Mine", out TroopDesign mine) && mine.IsPlayerDesign, "the player's design loads as theirs");
-        Assert.IsTrue(ResourceManager.GetTroopDesign("Space Marine", out TroopDesign premade) && !premade.IsPlayerDesign
+        Assert.IsTrue(ResourceManager.GetTroopDesign("Space Marine Basic", out TroopDesign premade) && !premade.IsPlayerDesign
                       && premade.WeaponOf(0) == "Basic Rifle", "a file with a premade design's name does not replace it");
         Assert.IsFalse(ResourceManager.GetTroopDesign("TEST_Broken", out _), "a design naming a weapon that does not exist is left out");
     }
@@ -204,12 +204,12 @@ public class PlayerTroopDesignTests : StarDriveTest
         Assert.IsTrue(ResourceManager.GetTroopDesign("TEST_Saved", out TroopDesign saved) && saved.IsPlayerDesign, "and can be found as the player's");
         Assert.AreEqual(Rifle, TroopDesign.Parse(new FileInfo(file)).WeaponOf(0), "the file holds the design");
 
-        Assert.IsFalse(ResourceManager.SaveTroopDesign(Marines("Space Marine", Rifle)), "not over a premade design");
+        Assert.IsFalse(ResourceManager.SaveTroopDesign(Marines("Space Marine Basic", Rifle)), "not over a premade design");
         Assert.IsFalse(ResourceManager.SaveTroopDesign(Marines("TEST_Bad:Name", Rifle)), "not with a name no file can have");
         Assert.IsFalse(ResourceManager.SaveTroopDesign(Marines("TEST_Broken", "No Such Gun")), "not a design that cannot load");
 
-        Assert.IsFalse(ResourceManager.DeleteTroopDesign("Space Marine"), "a premade design cannot be deleted");
-        Assert.IsTrue(ResourceManager.GetTroopDesign("Space Marine", out _), "and stays");
+        Assert.IsFalse(ResourceManager.DeleteTroopDesign("Space Marine Basic"), "a premade design cannot be deleted");
+        Assert.IsTrue(ResourceManager.GetTroopDesign("Space Marine Basic", out _), "and stays");
         Assert.IsTrue(ResourceManager.DeleteTroopDesign("TEST_Saved"), "the player's own can");
         Assert.IsFalse(File.Exists(file), "its file is gone");
         Assert.IsFalse(ResourceManager.GetTroopDesign("TEST_Saved", out _), "and so is the design");
@@ -222,7 +222,7 @@ public class PlayerTroopDesignTests : StarDriveTest
         Assert.IsTrue(ResourceManager.SaveTroopDesign(Marines("TEST_Rifles", Launcher)), "saving it again replaces it");
         Assert.AreEqual(Launcher, TroopDesign.Parse(new FileInfo(Path.Combine(Folder, "TEST_Rifles.troop"))).WeaponOf(0), "in its own file");
         Assert.IsFalse(ResourceManager.SaveTroopDesign(Marines("test_rifles", Rifle)), "not another design differing only in case");
-        Assert.IsFalse(ResourceManager.SaveTroopDesign(Marines("space marine", Rifle)), "nor a premade design's name in another case");
+        Assert.IsFalse(ResourceManager.SaveTroopDesign(Marines("space marine basic", Rifle)), "nor a premade design's name in another case");
         Assert.IsFalse(ResourceManager.SaveTroopDesign(Named("TEST_Trailing ")), "nor a name ending in a space");
         Assert.IsFalse(ResourceManager.SaveTroopDesign(Named(" TEST_Leading")), "or starting with one");
         Assert.IsFalse(ResourceManager.SaveTroopDesign(Named("TEST_Caf\u00e9")), "nor one with letters outside plain text");
@@ -452,7 +452,9 @@ public class PlayerTroopDesignTests : StarDriveTest
         Assert.AreEqual("TEST_Rocketeers", squad.Design, "the squad knows its design");
         Assert.IsTrue(ResourceManager.TryCreateTroop(ResourceManager.PremadeTroopDesign("Space Marine"), Player, out Troop standard),
                       "setup: a squad of the premade design");
-        Assert.AreEqual("Space Marine", standard.Design, "a squad of a premade design knows it too");
+        Assert.AreEqual("Space Marine Basic", standard.Design, "a squad of a premade design knows it too");
+        Assert.IsTrue(squad.HasOwnDesign && !standard.HasOwnDesign,
+                      "its squad lists show a design's name, but its body's for the body's basic design, as before the basic designs were named (4105)");
         squad.WeaponSlots = 2;
         squad.Units[10].Weapon = Rifle;
         Homeworld.AddTroop(squad);

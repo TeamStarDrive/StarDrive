@@ -99,7 +99,7 @@ namespace Ship_Game
             float x = X + Height + 9f;
             float right = Launch != null ? Launch.X - 6f : Right - 6f;
             float width = right - x;
-            string title = Troop.Design.NotEmpty() ? Troop.Design : Troop.DisplayName;
+            string title = Troop.HasOwnDesign ? Troop.Design : Troop.DisplayName;
             batch.DrawString(Fonts.Arial12Bold, Fonts.Arial12Bold.FitText(title, width), x, Y + 4f, empire);
             if (Details != null)
                 batch.DrawString(Fonts.Arial10, Fonts.Arial10.FitText(Details, width), x, Y + 20f, Color.Gold);

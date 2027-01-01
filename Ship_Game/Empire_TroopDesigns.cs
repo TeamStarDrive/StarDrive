@@ -302,18 +302,26 @@ namespace Ship_Game
         {
             TroopDesign best = null;
             bestStrength = 0f;
+            // the body's basic design is weighed with the AI's designs for it (4105)
+            TroopDesign basic = ResourceManager.PremadeTroopDesign(body.Name);
+            if (basic != null)
+                Weigh(basic, ref best, ref bestStrength);
             foreach (TroopDesign design in ResourceManager.TroopDesigns)
+                if (design.IsAIDesign && design.Troop == body.Name)
+                    Weigh(design, ref best, ref bestStrength);
+            return best;
+
+            void Weigh(TroopDesign design, ref TroopDesign top, ref float topStrength)
             {
-                if (!design.IsAIDesign || design.Troop != body.Name || !CanBuildTroopDesign(design) || IsObsolete(design))
-                    continue;
+                if (!CanBuildTroopDesign(design) || IsObsolete(design))
+                    return;
                 float strength = FreshStrength(body, design);
-                if (best == null || strength > bestStrength || strength == bestStrength && string.CompareOrdinal(design.Name, best.Name) < 0)
+                if (top == null || strength > topStrength || strength == topStrength && string.CompareOrdinal(design.Name, top.Name) < 0)
                 {
-                    best = design;
-                    bestStrength = strength;
+                    top = design;
+                    topStrength = strength;
                 }
             }
-            return best;
         }
 
         float FreshStrength(Troop body, TroopDesign design)

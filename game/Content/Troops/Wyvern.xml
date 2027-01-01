@@ -20,6 +20,7 @@
   <sound_attack>heavy_1</sound_attack>
   
   <Cost>25</Cost>
+  <BasicDesign>Wyvern Basic</BasicDesign>
   <TeamCount>3</TeamCount>
   <UnitHP>120</UnitHP>
   <UnitDrawSize>1.5</UnitDrawSize>

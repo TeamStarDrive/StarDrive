@@ -31,8 +31,12 @@ in later balance passes (3276).
 
 ### What a mod needs for Saturn
 
-- **A premade troop design for every troop type**, `TroopDesigns/<troop type>.troop`, named as the troop type. A troop
-  type without one is left out at load with a warning (2917 A), so a mod's races have no troops until it adds them.
+- **A basic troop design for every troop type**: the troop XML's `BasicDesign` names a design in `TroopDesigns` whose
+  `Troop` is that type, `<troop type> Basic` in vanilla (4105). A troop type naming none, or a design that is missing or
+  made for another type, is left out at load with a warning (2917 A), so a mod's races have no troops until it adds
+  them; a design in `TroopDesigns` that no troop type names is left out too. A mod that keeps vanilla's ground content
+  changes a vanilla body's basic design with a file of the same name in its own `TroopDesigns`; a mod body that
+  replaces a vanilla one and names a basic design of its own leaves vanilla's `<body> Basic` out, with a warning.
 - **Ground weapons** in a `GroundWeapons` folder, and `GroundWeaponsUnlocked` lists in the mod's techs, including its
   own `Colonization.xml` when it replaces vanilla's.
 - **Armor and gear**: `GroundGearUnlocked` lists in the mod's techs. Vanilla's pieces load with the mod unless it turns
@@ -103,7 +107,8 @@ fields the ground fight reads:
 | `animated`, `idle_path`, `num_idle_frames`, `first_frame` | With `animated` true, the body's frames: `idle_path`'s file name followed by the frame's number in two digits, from `first_frame`, read from the folder of `TexturePath` (the folder in `idle_path` is not read). A unit shows them in the zoomed fight, on the combat screen's grid and in the panels, while it fires as at any other time; the shots show the firing. A body needs no attack frames: `num_attack_frames`, `attack_path` and `attack_width` are no longer read (3326). | `first_frame` 1 |
 | `LargeIdlePath` | A vehicle's idle frames at twice their size, for its card in the Armory: the path under `Textures/Troops` before the frame's number, numbered as the idle frames, such as `FederationGunship/Large/gunship_idle`. The card draws the vehicle cut to its solid pixels and as large as the card allows, at most at the large frames' own size; a vehicle without them is drawn from its idle frames at up to twice their size, which looks softer. A body painted from masks (`PaintMask`) needs masks for the large frames too, in the `Large` folder's `Paint` folder. Vanilla's race vehicles have them, made from their master pictures; the Spider Tank and the Ancient Assault Drone have none (3351). | none |
 | `UnitBodyPictures` | Pictures of a fallen unit, each a `<string>` path under `Textures` (vanilla's are in `Troops/Fallen`: two for each body, three for the Spider Tank and the Ancient Assault Drone). Each unit that falls gets one of those that load, picked at random. A vehicle shows it the moment it dies; a soldier tips over backward in 0.2 s first. Drawn at the frames' scale, facing right (a body's head on the left), its bottom edge on the ground and its middle where the unit stood (3278-3280). Any vehicle (`TargetType` `Hard`) that falls burns where it lies, with or without these pictures: for 5 s, then its flames die down over 2 s into heavy smoke, which thins to a quarter over 10 s and rises until the fight ends, all larger for a body drawn larger (3283). It burns its first 5 s even if the fight ends sooner (3285), and its wreck lies there until then before it fades, 5 s from when it lands for an airborne one (3294); a shot that kills a vehicle leaves no fire of its own (3284). | none: the unit tips over and its frame lies there |
-| `Cost` | The price of the troop's premade design; the body costs this less its premade gear (3054 A). Vanilla: the soldiers 80, the ground vehicles 100, the airborne vehicles 120 and the creatures 25 (3501). | |
+| `BasicDesign` | The design in `TroopDesigns` the body comes with, its premade design: an empire that has the body can always build it, its weapons are available to designs, factions and squads with no owner carry it, a new design in the Armory starts from it, and an AI empire weighs it with its designs for the AI (4105). Vanilla names `<body> Basic` for each body. | none: the body is left out |
+| `Cost` | The price of the body's basic design (`BasicDesign`); the body costs this less that design's gear (3054 A, 4105). Vanilla: the soldiers 80, the ground vehicles 100, the airborne vehicles 120 and the creatures 25 (3501). | |
 | `PaintHue` | The hue, 0 to 360 degrees, of the body's paint: the part of its art that takes its team's color (3045 A). | none |
 | `PaintHueRange` | How far from `PaintHue`, in degrees, the paint reaches; it fades out over 12 more. | 20 |
 | `PaintGray` | `true` makes the paint the art's gray parts instead, as the Spider Tank's plates. | false |
@@ -214,7 +219,7 @@ Default=true
   list, the Armory and the shipyard's troop choices once they can be built, can mark them obsolete, and can copy one in
   the Armory as a design of their own (3189). While `Empire.AutomaticTroopDesignsOn` is false in the code, as it is now
   (3920), no empire builds an automatic design: every empire, the player too for a body with no default design, builds
-  the strongest of these it can build, passing over one it marked obsolete, else the body's premade design.
+  the strongest of these and the body's basic design it can build, passing over one it marked obsolete (4105).
 - Vanilla's race designs, in `GroundUnitsDesigns/<race>/`, give each race's soldiers, ground vehicles and airborne
   vehicles one design for each of three tiers, 72 in all (3765), following the race's own research as its AI researches
   (3913): `<body> Mk I` is built from what the race has by the time it gets its ground vehicle, `Mk II` from what it has
@@ -236,10 +241,11 @@ Default=true
   research the automatic design rates 50% above 6 of the 72, which the AI would leave for it while automatic designs are
   on (3776, 3920), where it was 46 before 3913. In 20 duels each against the automatic design of their tier, winning or
   losing 14 or more, 15 win clearly, 12 lose clearly and 45 come out near even; the 9 of those that lose that are still
-  built are kept for 4c's galaxies to weigh, a duel being one squad against one on an empty field (3916). Each body also
-  has a `<body> Basic` design, built once the body is: the soldiers with the Basic Rifle alone, the ground vehicle with
-  the Autocannon and the airborne vehicle with two Multibarrel Cannons, the guns their bodies' technologies unlock with
-  them, 24 in all (3921).
+  built are kept for 4c's galaxies to weigh, a duel being one squad against one on an empty field (3916). Each body's
+  basic design, the `<body> Basic` design in `TroopDesigns` its `BasicDesign` names, is built once the body is: the
+  soldiers with the Basic Rifle alone, the ground vehicle with the Autocannon and the airborne vehicle with two
+  Multibarrel Cannons, the guns their bodies' technologies unlock with them, and the creatures with their own, 28 in
+  all (3921, 4105).
 - The weapons a body's premade design carries are available to designs once the empire has that body, even without
   the tech that unlocks them for others.
 - In the Armory each team's card has a weapon row and an equipment row (3479), a box for each item's picture at full size (a weapon's
@@ -936,9 +942,9 @@ A tech unlocks pieces as it unlocks ground weapons:
   build for a body, a race's or a mod's, and their automatic design only where none can be built or where it rates
   `AutomaticTroopDesignGain` percent above it, 50 in vanilla's `Globals.yaml` (below, 3188, 3776). While
   `Empire.AutomaticTroopDesignsOn` is false in the code, as now (3920), there is no automatic design: the player's
-  squads of a body with no default design and its refits to it, and every AI empire's squads, take the strongest premade
-  design for the AI the empire can build, else the body's premade design; the build list's first row is the body's
-  premade design, not the best loadout, and it cannot be marked obsolete.
+  squads of a body with no default design and its refits to it, and every AI empire's squads, take the strongest of the
+  body's basic design and its premade designs for the AI that the empire can build (4105); the build list's first row is
+  the body's basic design, not the best loadout, and it cannot be marked obsolete.
 - An AI empire's colonies train the squads its troop planner asks for: a vehicle, the Troop Doctrine's garrison vehicle
   pick, while its vehicles stay at or under the Doctrine's garrison share of the squads on its colonies and in their
   queues, a quarter by default, as a player's garrison does, else its garrison infantry pick (3923).
@@ -2056,7 +2062,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 3918 | Gilad: the Saturn galaxy runs start with 5 of this branch's 20 galaxies, to see how the battles go, in place of 3794's one, and the rest follow, the five counting among the 20 (2026-12-27). |
 | 3919 | The Armory pages test's `[DataTestMethod]` becomes `[TestMethod]`: MSTest marks it obsolete, and the Release build, as the PR Tests workflow and the patch build run it, stopped on the warning. Found building the galaxy probe (2026-12-27). |
 | 3920 | Gilad: the automatic troop designs are off for now, by `Empire.AutomaticTroopDesignsOn` in the code, false: no empire builds one; every AI empire, and the player for a body it set no default design for, builds the strongest premade design for the AI it can build for a body, passing over one it marked obsolete, and the body's premade design while none can be built, the player's queued squads and refits following the same pick; the build list's first row is the body's premade design, and that design, the empire's fallback, cannot be marked obsolete. The galaxy runs of 4c had found race designs in 3.6% of the squads fielded, the automatic design rating above them by the time the wars came. The default design's tooltip and the colony screen's and Landing Troops' Codex texts say so and need their best loadout back if the flag is turned on; the tests of the automatic design turn it on for themselves (2026-12-27). |
-| 3921 | Gilad: each race has a `<body> Basic` design for each of its bodies in `GroundUnitsDesigns`: the soldiers with the Basic Rifle alone, the ground vehicle with the Autocannon the Armor technology unlocks with it, and the airborne vehicle with two Multibarrel Cannons, which Fighter Theory unlocks with it, 24 designs, so every race builds a design of its own from the start while the automatic designs are off (3920); the bodies' own premade designs stay as they were (2026-12-27). |
+| 3921 | Gilad: each race has a `<body> Basic` design for each of its bodies in `GroundUnitsDesigns`: the soldiers with the Basic Rifle alone, the ground vehicle with the Autocannon the Armor technology unlocks with it, and the airborne vehicle with two Multibarrel Cannons, which Fighter Theory unlocks with it, 24 designs, so every race builds a design of its own from the start while the automatic designs are off (3920); the bodies' own premade designs stay as they were (2026-12-27). [Since 4105 each is its body's basic design, in `TroopDesigns`, and the old premade designs are gone.] |
 | 3922 | Gilad: 3335 stays A. The galaxy runs' side with 3335 B, the AI's ship-technology check reading every type a technology has, lost 268 more ships a galaxy, give or take 104, in 14 of 19 galaxies, and held 2.5 more planets, give or take 1.8, so B is left out (2026-12-27). |
 | 3923 | A: the AI's troop planner trains a vehicle, the Troop Doctrine's garrison vehicle pick, while its vehicles stay at or under the Doctrine's garrison share of the squads on its colonies and in their queues, else its garrison infantry pick, as a player's garrison does; it trained its cheapest body, soldiers, until it had 70% of the troops it wanted, and its dearest after, and the AIs of 4c's galaxies stayed at 35% to 40% all game, so a census of four galaxies found 573 soldier squads on their colonies at turn 1500, 38 ground vehicles and no airborne ones. Its ships, with no troop bays, carry no vehicles of the Doctrine's, and the bodies come late, the ground vehicle from turn 400 to 1200 and the airborne one from 1100, both left as they are (Gilad, 2026-12-27, over B, the body whose design rates the most strength for its cost, and C, troop bays on the AI's troop ships). |
 | 3924 | A: on the planet of an empire the player is not at war with, ally or not, the combat screen's Land and Land All are grayed out, their tooltip saying where troops land (text 7727, linked to Landing), Land All's shown while it is grayed out. No squad lands there: a ship ordered to land there turns back, transporters included, so pressing them sent a ship or a shuttle for nothing. Over B, leaving them as they were. Found by Codex part 4's fact-check, which also corrected Landing, where troop transporters beamed squads down onto an ally's planet (Gilad, 2026-12-27, asked for allies' planets; the same rule holds wherever there is no war). |
@@ -2110,6 +2116,7 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 4070 | The troop design overlay rates, costs and paints a design for the empire whose list it stands beside: the colony screen's for the planet's owner, as its build list's "Str", the Armory's and the Troop Doctrine's for the player (2026-12-30). |
 | 4071 | The Armory's Load list rates its designs as it first draws them, left as it is: measured, rating every listed design takes 16 ms early in a game and 29 ms with everything researched, most of it the first design's, once a game, about 0.2 ms each after (2026-12-30). |
 | 4088 | B: `UseVanillaGround` in a mod's `Globals.yaml`, true by default, decides whether vanilla's ground content loads beside the mod's: its troop bodies, its premade, AI and faction troop designs, its ground weapons and its armor and gear. Set false, only the mod's own load, and a vanilla technology, building or race the mod keeps that names a missing piece gets a warning at load, while a vanilla event that spawns a missing troop spawns none. The AI designs follow it in place of `UseVanillaShips`, so Combined Arms and Star Trek, which turn vanilla ships off, get vanilla's AI designs (Gilad, 2026-12-31, over A, a flag for the AI designs alone, and C, both). |
+| 4105 | Gilad: each troop body names its basic design in its XML, `BasicDesign`, in vanilla and in Combined Arms, where a body's premade design was the one in `TroopDesigns` named after it. The basic design is the premade design in every way: always buildable with its body, its weapons available to designs, carried by factions and squads with no owner, the Armory's starting design, and the body's price less its gear. Each race's `<body> Basic` design moved from `GroundUnitsDesigns` into `TroopDesigns` and the old one-weapon premade designs are gone, the four creatures' renamed `<body> Basic`; a design in `TroopDesigns` no body names is left out at load. An AI empire weighs the basic design with its designs for the AI, so it builds what it built before; a squad of the basic design still shows its body's name in the squad lists; the Remnant's faction designs take the new names. The 8 airborne vehicles' basic designs carry two Multibarrel Cannons where their premade designs carried one: each keeps its `Cost` as the basic squad's price, so the body alone costs 18 less. In Combined Arms, whose basic designs fill every weapon slot, 13 vehicle bodies cost less alone the same way, from 15 less (the Dauntless Enforcer, the Kulrathi Battle Sledge and the Ralyeh Shrine Crawler) to 36 (the Ralyeh Jellyship) (2027-01-01). |
 
 ## How ground combat worked before Saturn
 

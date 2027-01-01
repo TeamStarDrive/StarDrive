@@ -82,56 +82,56 @@ public class FactionTroopDesignTests : StarDriveTest
     public void AFactionsShipsCarryItsInfantryAndItsVehiclesForTheSquadsBeyondTheirBays()
     {
         CreateAMinorFaction("Remnant");
-        Faction.data.FactionInfantryDesigns = new(new[] { "Wyvern" });
-        Faction.data.FactionVehicleDesigns = new(new[] { "Ancient Assault Drone" });
+        Faction.data.FactionInfantryDesigns = new(new[] { "Wyvern Basic" });
+        Faction.data.FactionVehicleDesigns = new(new[] { "Ancient Assault Drone Basic" });
 
         Ship carrier = Carrier(Faction, barracks: 8, bays: true);
         int squads = Squads(carrier), bays = carrier.Carrier.AllTroopBays.Length;
         Assert.IsTrue(bays > 0 && squads > 2 * bays, $"setup: more squads, {squads}, than twice the bays, {bays}");
-        AssertEqual(bays, Aboard(carrier, "Ancient Assault Drone"), "a vehicle squad for each bay, as the squads go past the bays");
-        AssertEqual(squads - bays, Aboard(carrier, "Wyvern"), "and the faction's infantry for the rest");
+        AssertEqual(bays, Aboard(carrier, "Ancient Assault Drone Basic"), "a vehicle squad for each bay, as the squads go past the bays");
+        AssertEqual(squads - bays, Aboard(carrier, "Wyvern Basic"), "and the faction's infantry for the rest");
 
         Ship few = Carrier(Faction, barracks: 1, bays: true);
-        AssertEqual(Squads(few), Aboard(few, "Wyvern"), "a ship with no more squads than bays carries only infantry");
+        AssertEqual(Squads(few), Aboard(few, "Wyvern Basic"), "a ship with no more squads than bays carries only infantry");
         Ship noBays = Carrier(Faction, barracks: 8, bays: false);
-        AssertEqual(Squads(noBays), Aboard(noBays, "Wyvern"), "and so does one with no bays to land vehicles from");
+        AssertEqual(Squads(noBays), Aboard(noBays, "Wyvern Basic"), "and so does one with no bays to land vehicles from");
 
         Faction.data.FactionVehicleDesigns = new();
         Ship infantryOnly = Carrier(Faction, barracks: 8, bays: true);
-        AssertEqual(Squads(infantryOnly), Aboard(infantryOnly, "Wyvern"), "a faction naming no vehicles carries only infantry");
+        AssertEqual(Squads(infantryOnly), Aboard(infantryOnly, "Wyvern Basic"), "a faction naming no vehicles carries only infantry");
     }
 
     [TestMethod]
     public void APirateFactionsSquadsTakeTheTierItsLevelGivesItsShipsWhenEachShipIsBuilt()
     {
-        Empire pirates = Pirates("Wyvern", "Antlion", "Skeleton");
+        Empire pirates = Pirates("Wyvern Basic", "Antlion Basic", "Skeleton Basic");
         UState.P.Difficulty = GameDifficulty.Brutal;
         pirates.Pirates.SetLevel(3);
         Ship early = Carrier(pirates, barracks: 2, bays: false);
-        AssertEqual(Squads(early), Aboard(early, "Wyvern"), "the first tier up to level 4");
+        AssertEqual(Squads(early), Aboard(early, "Wyvern Basic"), "the first tier up to level 4");
 
         pirates.Pirates.SetLevel(6);
-        AssertEqual("Antlion", pirates.FactionTroopDesign(vehicle: false)?.Name, "the second up to level 9");
+        AssertEqual("Antlion Basic", pirates.FactionTroopDesign(vehicle: false)?.Name, "the second up to level 9");
         pirates.Pirates.SetLevel(12);
         Ship late = Carrier(pirates, barracks: 2, bays: false);
-        AssertEqual(Squads(late), Aboard(late, "Skeleton"), "and the third above it");
-        AssertEqual(Squads(early), Aboard(early, "Wyvern"), "a ship built earlier keeps the squads it came with");
+        AssertEqual(Squads(late), Aboard(late, "Skeleton Basic"), "and the third above it");
+        AssertEqual(Squads(early), Aboard(early, "Wyvern Basic"), "a ship built earlier keeps the squads it came with");
 
         pirates.Pirates.SetLevel(5);
-        AssertEqual("Antlion", pirates.FactionTroopDesign(vehicle: false)?.Name, "setup: level 5 is the second tier on Brutal");
+        AssertEqual("Antlion Basic", pirates.FactionTroopDesign(vehicle: false)?.Name, "setup: level 5 is the second tier on Brutal");
         UState.P.Difficulty = GameDifficulty.Normal;
-        AssertEqual("Wyvern", pirates.FactionTroopDesign(vehicle: false)?.Name, "but the first on Normal, as for their ships");
+        AssertEqual("Wyvern Basic", pirates.FactionTroopDesign(vehicle: false)?.Name, "but the first on Normal, as for their ships");
 
         pirates.Pirates.SetLevel(4);
         UState.P.Difficulty = GameDifficulty.Brutal;
         Ship leveling = null;
         pirates.Pirates.SpawnForLevel(5, () => (leveling = Carrier(pirates, barracks: 2, bays: false)) != null);
-        AssertEqual(Squads(leveling), Aboard(leveling, "Antlion"), "a ship spawned as they reach a new tier has its squads");
-        AssertEqual("Wyvern", pirates.FactionTroopDesign(vehicle: false)?.Name, "and the tier is the level's again after it");
+        AssertEqual(Squads(leveling), Aboard(leveling, "Antlion Basic"), "a ship spawned as they reach a new tier has its squads");
+        AssertEqual("Wyvern Basic", pirates.FactionTroopDesign(vehicle: false)?.Name, "and the tier is the level's again after it");
 
-        pirates.data.FactionInfantryDesigns = new(new[] { "Antlion" });
+        pirates.data.FactionInfantryDesigns = new(new[] { "Antlion Basic" });
         pirates.Pirates.SetLevel(12);
-        AssertEqual("Antlion", pirates.FactionSquadDesign()?.Name, "a faction naming one design has it at every tier");
+        AssertEqual("Antlion Basic", pirates.FactionSquadDesign()?.Name, "a faction naming one design has it at every tier");
     }
 
     [TestMethod]
@@ -184,12 +184,12 @@ public class FactionTroopDesignTests : StarDriveTest
         AssertEqual(0, ResourceManager.WarnOfFactionTroopDesigns(Data("TEST_Faction")),
                     "a faction with no ships of its own need name none");
         var missing = Data("TEST_Pirates", pirate: true);
-        missing.FactionInfantryDesigns.Add("Wyvern");
+        missing.FactionInfantryDesigns.Add("Wyvern Basic");
         missing.FactionVehicleDesigns.Add("TEST_NoSuchDesign");
         AssertEqual(1, ResourceManager.WarnOfFactionTroopDesigns(missing), "a design that does not exist");
         var wrongKind = Data("TEST_Remnant", remnant: true);
-        wrongKind.FactionInfantryDesigns.Add("Ancient Assault Drone");
-        wrongKind.FactionVehicleDesigns.Add("Wyvern");
+        wrongKind.FactionInfantryDesigns.Add("Ancient Assault Drone Basic");
+        wrongKind.FactionVehicleDesigns.Add("Wyvern Basic");
         AssertEqual(2, ResourceManager.WarnOfFactionTroopDesigns(wrongKind), "a vehicle listed as infantry, and infantry as a vehicle");
         foreach (EmpireData faction in ResourceManager.MinorRaces.Cast<EmpireData>())
             AssertEqual(0, ResourceManager.WarnOfFactionTroopDesigns(faction), $"vanilla's {faction.Name} names designs that exist");

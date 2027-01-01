@@ -21,7 +21,7 @@ namespace Ship_Game
         }
 
         internal override object Asset => Troop;
-        internal override string Title => Troop.Design.NotEmpty() ? Troop.Design : Troop.DisplayName;
+        internal override string Title => Troop.HasOwnDesign ? Troop.Design : Troop.DisplayName;
         const float RefreshSeconds = 0.5f;
         float RefreshTimer;
         string DetailsText;

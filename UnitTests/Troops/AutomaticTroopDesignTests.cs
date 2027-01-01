@@ -181,12 +181,12 @@ public class AutomaticTroopDesignTests : StarDriveTest
         TroopDesign best = Player.AutomaticTroopDesign("Space Marine");
         Assert.AreSame(best, Player.QueuedTroopDesign("Space Marine", null), "a best-loadout squad");
         Assert.AreSame(best, Player.QueuedTroopDesign("Space Marine", "TEST_NoSuchDesign"), "a design that was deleted");
-        Assert.AreSame(best, Player.QueuedTroopDesign("Space Marine", "Spider Tank"), "a design of another body");
+        Assert.AreSame(best, Player.QueuedTroopDesign("Space Marine", "Spider Tank Basic"), "a design of another body");
         var locked = new TroopDesign { Name = Default, Troop = "Space Marine", Weapons = new[] { "Polaron Rifle" }, IsPlayerDesign = true };
         ResourceManager.AddTroopDesignForTesting(locked);
         Assert.IsFalse(Player.IsGroundWeaponAvailableForDesigns("Polaron Rifle"), "setup: the Polaron Rifle is locked");
         Assert.AreSame(best, Player.QueuedTroopDesign("Space Marine", Default), "a design the empire can no longer build");
-        Assert.AreSame(ResourceManager.PremadeTroopDesign("Space Marine"), Player.QueuedTroopDesign("Space Marine", "Space Marine"),
+        Assert.AreSame(ResourceManager.PremadeTroopDesign("Space Marine"), Player.QueuedTroopDesign("Space Marine", "Space Marine Basic"),
                        "while a premade design stays itself");
     }
 

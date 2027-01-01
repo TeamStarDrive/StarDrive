@@ -58,6 +58,7 @@ namespace Ship_Game
         [StarData] public int TeamCount;
         [StarData] public int WeaponSlots;
         [StarData] public int GearSlots;
+        public string BasicDesign; // the TroopDesigns design the body comes with (4105)
         [StarData] public string Design;
         [StarData] [XmlIgnore] public string RefitTo;
         [StarData] [XmlIgnore] public Ship RefitHome;
@@ -81,6 +82,8 @@ namespace Ship_Game
         [XmlIgnore] internal PlanetGridSquare ShownTile;
         [XmlIgnore] internal bool ShownSecond;
         [XmlIgnore] public string DisplayName   => DisplayNameEmpire(Loyalty);
+        // built to a design other than its body's basic design, whose name the squad's title shows (4105)
+        [XmlIgnore] public bool HasOwnDesign    => Design.NotEmpty() && Design != ResourceManager.PremadeTroopDesign(Name)?.Name;
         [XmlIgnore] public bool IsHealthFull    => HP.AlmostEqual(MaxHP, 0.01f);
         [XmlIgnore] public bool IsWounded       => !IsHealthFull;
         [XmlIgnore] public bool CanLaunchWounded => !LandedThisTurn && !InGroundFight;

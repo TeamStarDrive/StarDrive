@@ -29,7 +29,8 @@ public class ShipTroopModuleTests : StarDriveTest
     const string CarrierName = "TEST_Excalibur-Class Supercarrier";
     const string Marine = "Space Marine";
     const string Tank = "Spider Tank";
-    const string TankDesign = "Spider Tank";
+    const string TankDesign = "Spider Tank Basic";
+    const string MarineDesign = "Space Marine Basic";
     const string Barracks = "MarineBarracks2x2";
     const string BigBarracks = "MarineBarracks8x4";
     const string Bay = "TroopAssaultBay";
@@ -287,13 +288,13 @@ public class ShipTroopModuleTests : StarDriveTest
         {
             shipyard.ActiveModule = Module(Barracks);
             modules.ChooseTroopsSL.Refresh();
-            CollectionAssert.AreEqual(new[] { null, Marine, "TEST_ShipMarines" }, Choices(modules),
+            CollectionAssert.AreEqual(new[] { null, MarineDesign, "TEST_ShipMarines" }, Choices(modules),
                                       "the Doctrine and the infantry's designs; no vehicles, creatures or obsolete designs");
 
             ShipModule bay = Module(Bay);
             shipyard.ModuleGrid.InstallModule(FreeFor(shipyard.ModuleGrid, bay), bay);
             modules.ChooseTroopsSL.Refresh();
-            CollectionAssert.AreEqual(new[] { null, Marine, "Spider Tank", "TEST_ShipMarines", "TEST_ShipTanks" },
+            CollectionAssert.AreEqual(new[] { null, MarineDesign, TankDesign, "TEST_ShipMarines", "TEST_ShipTanks" },
                                       Choices(modules), "once a troop bay is placed, the vehicles too");
         }
     }
