@@ -242,10 +242,12 @@ public class ZoomedTileViewTests : StarDriveTest
         Assert.IsTrue(GroundFight.HasFight(Homeworld), "setup: the planet has a fight");
     }
 
-    PlanetGridSquare BuildingTile()
+    // the first tile that fits and has a building, or one that fits given a building
+    PlanetGridSquare BuildingTile(System.Func<PlanetGridSquare, bool> fits = null)
     {
-        PlanetGridSquare built = Homeworld.TilesList.FirstOrDefault(t => t.BuildingOnTile);
-        return built ?? Troops.FieldSetup.PlaceBuilding(Homeworld, Homeworld.TilesList.First(t => t.NoBuildingOnTile));
+        fits ??= _ => true;
+        PlanetGridSquare built = Homeworld.TilesList.FirstOrDefault(t => t.BuildingOnTile && fits(t));
+        return built ?? Troops.FieldSetup.PlaceBuilding(Homeworld, Homeworld.TilesList.First(t => t.NoBuildingOnTile && fits(t)));
     }
 
     T Member<T>(string name) => (T)typeof(CombatScreen).GetField(name, Private).GetValue(Screen);
@@ -598,8 +600,8 @@ public class ZoomedTileViewTests : StarDriveTest
     public void ClicksOnTheViewStayOnItButHoveringItLeavesTheKeysToTheRestOfTheGame()
     {
         Fight();
-        PlanetGridSquare under = BuildingTile();
         View.Open();
+        PlanetGridSquare under = BuildingTile(t => View.Rect.HitTest(t.ClickRect.CenterF));
         Assert.IsTrue(View.Rect.HitTest(under.ClickRect.CenterF), "setup: the building's tile lies under the field");
 
         ClickAt(under.ClickRect.CenterF);
