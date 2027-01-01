@@ -56,8 +56,17 @@ namespace Ship_Game.GameScreens.Armory
         RectF CardsArea;
         readonly Array<UIButton> TeamButtons = new();
         readonly Array<UICheckBox> TeamChecks = new();
+        readonly Array<UICheckBox> AwayChecks = new();
         readonly Array<Submenu> CardFrames = new();
+        UICheckBox FormationCheck;
+        FloatSlider ResolveSlider;
+        RectF OrdersRect;
+        const float ColorHeight = 120f;
+        const float StatsHeight = 266f;
+        const float OrdersHeight = 112f;
+        const float LeastBodiesHeight = 80f;
         float CardWidth;
+        bool AwayBoxUnder;
         float CardScale = 1f;
         int ShownLines = 1;
         int FirstLine;
@@ -133,7 +142,10 @@ namespace Ship_Game.GameScreens.Armory
             Add(new Submenu(GearStatsRect, GameText.ArmoryActiveItem)).SetBackground(Colors.TransparentBlackFill);
 
             float rightX = ArmoryFrame.RightX(this);
-            var bodiesRect = new RectF(rightX, Top, SideWidth, (bottom - Top) * 0.3f);
+            // the bodies list gives up height on a short screen so the Orders box stays on it (4106)
+            float underBodies = 10f + ColorHeight + 10f + StatsHeight + 10f + OrdersHeight;
+            float bodiesHeight = Math.Max(LeastBodiesHeight, Math.Min((bottom - Top) * 0.3f, bottom - Top - underBodies));
+            var bodiesRect = new RectF(rightX, Top, SideWidth, bodiesHeight);
             var bodies = Add(new SubmenuScrollList<ArmoryBodyItem>(bodiesRect, GameText.TroopBodies, 40));
             bodies.SetBackground(Colors.TransparentBlackFill);
             BodyList = bodies.List;
@@ -141,13 +153,14 @@ namespace Ship_Game.GameScreens.Armory
             BodyList.OnClick = OnBodyClicked;
             FillBodies();
 
-            ColorRect = new RectF(rightX, bodiesRect.Bottom + 10, SideWidth, 120);
+            ColorRect = new RectF(rightX, bodiesRect.Bottom + 10, SideWidth, ColorHeight);
             Add(new Submenu(ColorRect, GameText.SquadColor)).SetBackground(Colors.TransparentBlackFill);
             LayoutSwatches();
             Checkbox(new Vector2(ColorRect.X + 12, ColorRect.Y + 84), () => Editor.Design?.IsDefault == true,
                      b => Editor.SetDefault(b), GameText.DefaultForAutomaticBuilds, GameText.DefaultForAutomaticBuildsTip);
-            StatsRect = new RectF(rightX, ColorRect.Bottom + 10, SideWidth, 266);
+            StatsRect = new RectF(rightX, ColorRect.Bottom + 10, SideWidth, StatsHeight);
             Add(new Submenu(StatsRect, GameText.TroopSquad)).SetBackground(Colors.TransparentBlackFill);
+            AddOrders(rightX);
 
             float midX = ArmoryFrame.MiddleX;
             float midWidth = ArmoryFrame.MiddleWidth(this);
@@ -190,6 +203,32 @@ namespace Ship_Game.GameScreens.Armory
             RefitButton = bottomRight.Add(ButtonStyle.Medium, GameText.RefitSquads, click: b => OpenRefit());
             RefitButton.Tooltip = GameText.RefitSquadsTip;
         }
+
+        // the design's Keep formation box and Resolve slider, whose least step is the Troop Doctrine's share (4106, 4108)
+        void AddOrders(float rightX)
+        {
+            OrdersRect = new RectF(rightX, StatsRect.Bottom + 10, SideWidth, OrdersHeight);
+            Add(new Submenu(OrdersRect, GameText.SquadOrders)).SetBackground(Colors.TransparentBlackFill);
+            FormationCheck = Checkbox(new Vector2(OrdersRect.X + 12, OrdersRect.Y + 36), () => Editor.KeepsFormation,
+                                      b => Editor.SetKeepFormation(b), GameText.KeepFormation, GameText.KeepFormationTip);
+            var sliderRect = new Rectangle((int)OrdersRect.X + 12, (int)OrdersRect.Y + 62, (int)SideWidth - 24, 40);
+            ResolveSlider = Add(new FloatSlider(SliderStyle.Percent, sliderRect, GameText.SquadResolve, ResolveOnSlider(TroopDesign.DoctrineResolve),
+                                                TroopDoctrine.MostResolvePercent / 100f, ResolveOnSlider(Editor.Resolve)));
+            ResolveSlider.Step = TroopDoctrine.ResolvePercentStep / 100f;
+            ResolveSlider.ZeroString = GameText.ResolveNever;
+            ResolveSlider.MinString = GameText.ResolveByDoctrine;
+            ResolveSlider.Tip = GameText.SquadResolveTip;
+            ResolveSlider.OnChange = s => Editor.SetResolve((int)Math.Round(s.AbsoluteValue * 100f));
+        }
+
+        static float ResolveOnSlider(int resolve)
+            => (resolve == TroopDesign.DoctrineResolve ? -TroopDoctrine.ResolvePercentStep : resolve) / 100f;
+
+        void ShowOrdersOfDesign() => ResolveSlider.AbsoluteValue = ResolveOnSlider(Editor.Resolve);
+
+        internal UICheckBox FormationCheckForTesting => FormationCheck;
+        internal FloatSlider ResolveSliderForTesting => ResolveSlider;
+        internal RectF OrdersRectForTesting => OrdersRect;
 
         internal ArmoryPage Page => PageScreen switch
         {
@@ -337,6 +376,7 @@ namespace Ship_Game.GameScreens.Armory
         internal ArmoryItem HeldGearForTesting => HeldItem;
         internal Array<UIButton> TeamButtonsForTesting => TeamButtons;
         internal Array<UICheckBox> TeamChecksForTesting => TeamChecks;
+        internal Array<UICheckBox> AwayChecksForTesting => AwayChecks;
 
         void FillBodies()
         {
@@ -511,6 +551,7 @@ namespace Ship_Game.GameScreens.Armory
             {
                 float width = CardsArea.W - (CardsScroll ? ScrollBarWidth + CardGap : 0f);
                 CardWidth = (width - (perLine - 1) * CardGap) / perLine;
+                MeasureAwayBox();
                 CardScale = 1f;
                 float natural = CardHeight;
                 if (natural > available)
@@ -613,7 +654,19 @@ namespace Ship_Game.GameScreens.Armory
         float StatsTop => SlotsLineTop + SeparatorSpace;
         float StatsLineTop => StatsTop + StatLines * StatRow + 3f;
         float ChecksTop => StatsLineTop + SeparatorSpace + 1f;
-        float ButtonsTop => ChecksTop + 26f;
+        float ButtonsTop => ChecksTop + 26f + (AwayBoxUnder ? CheckRow : 0f);
+        const float CheckRow = 22f;
+        const float CheckInset = 12f;
+
+        static float CheckWidth(GameText title) => 16f + Fonts.Arial12Bold.TextWidth(Localizer.Token(title));
+
+        float AwayBoxX => Math.Max(CardWidth / 2f + 4f, CheckInset + CheckWidth(GameText.CloseInTeam) + CheckInset);
+
+        // the Back away box stands beside Close in, or under it on a card too narrow for both (4107)
+        void MeasureAwayBox() => AwayBoxUnder = AwayBoxX + CheckWidth(GameText.BackAwayTeam) + CheckInset > CardWidth;
+
+        Vector2 AwayBoxPos(in RectF card) => AwayBoxUnder ? new Vector2(card.X + CheckInset, card.Y + ChecksTop + CheckRow)
+                                                          : new Vector2(card.X + AwayBoxX, card.Y + ChecksTop);
 
         static RectF SoldiersRect(in RectF card) => new(card.X + 6, card.Y + PicturesTop, card.W - 12, PictureHeight);
 
@@ -648,6 +701,9 @@ namespace Ship_Game.GameScreens.Armory
             for (int i = 0; i < TeamChecks.Count; ++i)
                 TeamChecks[i].RemoveFromParent();
             TeamChecks.Clear();
+            for (int i = 0; i < AwayChecks.Count; ++i)
+                AwayChecks[i].RemoveFromParent();
+            AwayChecks.Clear();
             CardFrames.Clear();
             WrappedNames.Clear();
             MeasureCards();
@@ -667,6 +723,8 @@ namespace Ship_Game.GameScreens.Armory
                 CardFrames.Add(frame);
                 TeamChecks.Add(Checkbox(new Vector2(card.X + 12, card.Y + ChecksTop), () => Editor.ClosesIn(figure),
                                         b => Editor.SetClosesIn(figure, b), GameText.CloseInTeam, GameText.CloseInTeamTip));
+                AwayChecks.Add(Checkbox(AwayBoxPos(card), () => Editor.BacksAway(figure),
+                                        b => Editor.SetBacksAway(figure, b), GameText.BackAwayTeam, GameText.BackAwayTeamTip));
                 UIButton copy = ButtonMedium(0, 0, GameText.CopyToAllTeams, b => Placed(Editor.CopyToAll(figure)));
                 copy.Tooltip = vehicles ? GameText.CopyToAllVehiclesTip : GameText.CopyToAllTeamsTip;
                 copy.Pos = new Vector2(card.CenterX - copy.Width / 2f, card.Y + ButtonsTop);
@@ -685,6 +743,7 @@ namespace Ship_Game.GameScreens.Armory
             NameEntry.Text = Editor.Design?.Name ?? "";
             FillGear();
             LayoutCards();
+            ShowOrdersOfDesign();
         }
 
         public void Edit(TroopDesign design) => Replace(null, design);

@@ -581,11 +581,12 @@ namespace Ship_Game
                 if (troop.Units == null || troop.IsDead)
                     continue;
                 CheckFallBack(planet, troop);
+                Formation formation = FormationOf(planet, troop);
                 for (int u = 0; u < troop.Units.Count; ++u)
                 {
                     TroopUnit unit = troop.Units[u];
                     if (unit.Alive)
-                        UpdateUnit(planet, troop, unit, dt);
+                        UpdateUnit(planet, troop, unit, dt, formation);
                 }
                 troop.HealInFight(dt);
             }
@@ -604,6 +605,52 @@ namespace Ship_Game
         }
 
         public const float FallBackDepth = 10f;
+        public const float FormationLeash = 10f;
+
+        // how far and how fast a squad that keeps formation lets its teams walk this step (4106)
+        readonly struct Formation
+        {
+            public readonly bool Keeps;
+            readonly float Pace;
+            readonly float Forward;
+            readonly float Front;
+
+            public Formation(float pace, float forward, float front)
+            {
+                Keeps = true;
+                Pace = pace;
+                Forward = forward;
+                Front = front;
+            }
+
+            public float PaceOf(float speed) => Keeps ? Math.Min(speed, Pace) : speed;
+
+            public float Held(float x, float next)
+            {
+                if (!Keeps)
+                    return next;
+                float most = Math.Max(Forward * x, Front);
+                return Forward * next > most ? Forward * most : next;
+            }
+        }
+
+        static Formation FormationOf(Planet planet, Troop troop)
+        {
+            if (!troop.KeepsFormation || troop.FallingBack)
+                return default;
+            float forward = OnOwnersSide(troop, planet) ? -1f : 1f;
+            float pace = float.MaxValue, rear = float.MaxValue;
+            for (int u = 0; u < troop.Units.Count; ++u)
+            {
+                TroopUnit unit = troop.Units[u];
+                float speed = troop.SpeedOf(unit);
+                if (!unit.Alive || !(speed > 0f) || troop.UnitWeapon(unit) == null)
+                    continue;
+                pace = Math.Min(pace, speed);
+                rear = Math.Min(rear, forward * unit.X);
+            }
+            return pace < float.MaxValue ? new Formation(pace, forward, rear + FormationLeash) : default;
+        }
 
         static bool CanFallBack(Planet planet, Troop troop)
         {
@@ -784,7 +831,7 @@ namespace Ship_Game
             }
         }
 
-        static void UpdateUnit(Planet planet, Troop troop, TroopUnit unit, float dt)
+        static void UpdateUnit(Planet planet, Troop troop, TroopUnit unit, float dt, in Formation formation)
         {
             if (troop.FallingBack)
             {
@@ -796,15 +843,15 @@ namespace Ship_Game
             }
             if (InStaging(unit))
             {
-                CrossStaging(troop, unit, dt);
+                CrossStaging(troop, unit, dt, formation);
                 return;
             }
-            UpdateFirstWeapon(planet, troop, unit, dt);
+            UpdateFirstWeapon(planet, troop, unit, dt, formation);
             if (unit.MoreWeapons != null)
                 UpdateMoreWeapons(planet, troop, unit, dt);
         }
 
-        static void CrossStaging(Troop troop, TroopUnit unit, float dt)
+        static void CrossStaging(Troop troop, TroopUnit unit, float dt, in Formation formation)
         {
             unit.Cooldown = CooledDown(unit.Cooldown, unit.SalvoLeft, dt);
             if (unit.MoreWeapons != null)
@@ -814,8 +861,9 @@ namespace Ship_Game
                     unit.MoreCooldowns[i] = CooledDown(unit.MoreCooldowns[i], unit.MoreSalvoLeft[i], dt);
             }
             float speed = troop.SpeedOf(unit);
-            unit.X = speed > 0f ? Math.Min(unit.X + speed * dt, FieldWidth) : StagingWidth;
-            unit.Moving = true;
+            float x = unit.X;
+            unit.X = speed > 0f ? formation.Held(x, Math.Min(x + formation.PaceOf(speed) * dt, FieldWidth)) : StagingWidth;
+            unit.Moving = !formation.Keeps || unit.X != x;
         }
 
         static void UpdateMoreWeapons(Planet planet, Troop troop, TroopUnit unit, float dt)
@@ -955,7 +1003,7 @@ namespace Ship_Game
             return false;
         }
 
-        static void UpdateFirstWeapon(Planet planet, Troop troop, TroopUnit unit, float dt)
+        static void UpdateFirstWeapon(Planet planet, Troop troop, TroopUnit unit, float dt, in Formation formation)
         {
             unit.Moving = false;
             unit.Cooldown = CooledDown(unit.Cooldown, unit.SalvoLeft, dt);
@@ -1003,26 +1051,24 @@ namespace Ship_Game
             float range = weapon.GroundMaxRange;
             float fullChance = weapon.GroundEffectiveRange;
             float stopAt = unit.KeepsRange ? range : Math.Min(fullChance, range);
+            float pace = formation.PaceOf(speed);
             if (distance > range + RangeTolerance)
             {
-                float closing = Math.Min(speed * dt, distance - stopAt);
-                MoveTowards(unit, dx, dy, span, closing);
-                unit.Moving = true;
-                distance -= closing;
+                float closing = Math.Min(pace * dt, distance - stopAt);
+                distance = Advance(unit, dx, dy, span, closing, distance, building, target, formation);
                 if (distance > range + RangeTolerance)
                     return;
             }
             else if (!unit.KeepsRange && distance > fullChance + RangeTolerance)
             {
-                float move = Math.Min(speed * dt, distance - fullChance);
-                MoveTowards(unit, dx, dy, span, move);
-                unit.Moving = true;
-                distance -= move;
+                float move = Math.Min(pace * dt, distance - fullChance);
+                distance = Advance(unit, dx, dy, span, move, distance, building, target, formation);
             }
-            else if (building == null && distance >= MeleeRange && distance < stopAt - RangeTolerance && CanWalk(target))
+            else if (building == null && !unit.HoldsGround && distance >= MeleeRange && distance < stopAt - RangeTolerance && CanWalk(target))
             {
                 float x = unit.X, y = unit.Y;
-                MoveTowards(unit, dx, dy, span, -Math.Min(speed * BackOffSpeedShare * dt, stopAt - distance));
+                MoveTowards(unit, dx, dy, span, -Math.Min(pace * BackOffSpeedShare * dt, stopAt - distance));
+                KeepInFormation(unit, x, y, formation);
                 unit.Moving = Distance(unit, x, y) > 0f;
                 distance = Distance(unit, target.X, target.Y);
             }
@@ -1036,6 +1082,33 @@ namespace Ship_Game
 
         static bool CanWalk(TroopUnit unit)
             => unit.Squad is Troop squad && squad.UnitWeapon(unit) != null && squad.SpeedOf(unit) > 0f;
+
+        // walks towards its target, no farther than its formation lets it, and returns its distance from it
+        static float Advance(TroopUnit unit, float dx, float dy, float span, float move, float distance,
+                             Building building, TroopUnit target, in Formation formation)
+        {
+            float x = unit.X, y = unit.Y;
+            MoveTowards(unit, dx, dy, span, move);
+            if (!KeepInFormation(unit, x, y, formation))
+            {
+                unit.Moving = true;
+                return distance - move;
+            }
+            unit.Moving = Distance(unit, x, y) > 0f;
+            return building != null ? DistanceFromBuilding(unit, building) : Distance(unit, target.X, target.Y);
+        }
+
+        // shortens a step that would carry the unit past its formation's front, sideways as much as forward
+        static bool KeepInFormation(TroopUnit unit, float x, float y, in Formation formation)
+        {
+            float held = formation.Held(x, unit.X);
+            if (held == unit.X)
+                return false;
+            float share = (held - x) / (unit.X - x);
+            unit.X = held;
+            unit.Y = y + (unit.Y - y) * share;
+            return true;
+        }
 
         static void FireStanding(Planet planet, Troop troop, TroopUnit unit, IWeaponTemplate weapon)
         {

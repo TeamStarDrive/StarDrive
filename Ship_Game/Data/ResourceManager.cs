@@ -1275,7 +1275,7 @@ namespace Ship_Game
             }
             Troop body = TroopsDict[design.Troop];
             if (design.Weapons.Length > body.Figures || design.Gear.Length > body.Figures
-                || design.Ranges.Length > body.Figures)
+                || design.Ranges.Length > body.Figures || design.BackAway.Length > body.Figures)
             {
                 Log.Warning($"Troop design '{design.Name}' at {source} lists more figures than a {design.Troop} squad's {body.Figures}");
                 return false;
@@ -1302,6 +1302,11 @@ namespace Ship_Game
                 if (!TroopDesign.IsRange(design.Ranges.Length > i ? design.Ranges[i] : null))
                 {
                     Log.Warning($"Troop design '{design.Name}' at {source}: figure {i + 1} has range '{design.Ranges[i]}', expected Close or {TroopDesign.MaxRange}");
+                    return false;
+                }
+                if (!TroopDesign.IsBackAway(design.BackAway.Length > i ? design.BackAway[i] : null))
+                {
+                    Log.Warning($"Troop design '{design.Name}' at {source}: figure {i + 1} has BackAway '{design.BackAway[i]}', expected Yes or {TroopDesign.HoldsGroundText}");
                     return false;
                 }
                 if (w.HitChance <= 0f || !WeaponTemplate.DealsGroundDamage(w))

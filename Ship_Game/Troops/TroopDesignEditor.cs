@@ -72,6 +72,49 @@ namespace Ship_Game
             return true;
         }
 
+        public bool BacksAway(int figure) => Design?.BacksAway(figure) ?? true;
+
+        void SetBackAway(int figure, bool backsAway)
+        {
+            var teams = new string[Figures];
+            for (int i = 0; i < teams.Length; ++i)
+                teams[i] = Design.BacksAway(i) ? "" : TroopDesign.HoldsGroundText;
+            teams[figure] = backsAway ? "" : TroopDesign.HoldsGroundText;
+            Design.BackAway = teams;
+        }
+
+        public bool SetBacksAway(int figure, bool backsAway)
+        {
+            if (Design == null || figure < 0 || figure >= Figures)
+                return false;
+            if (BacksAway(figure) == backsAway)
+                return true;
+            SetBackAway(figure, backsAway);
+            OnChanged();
+            return true;
+        }
+
+        public bool KeepsFormation => Design?.KeepFormation == true;
+
+        public void SetKeepFormation(bool keep)
+        {
+            if (Design == null || Design.KeepFormation == keep)
+                return;
+            Design.KeepFormation = keep;
+            OnChanged();
+        }
+
+        public int Resolve => Design?.Resolve ?? TroopDesign.DoctrineResolve;
+
+        public void SetResolve(int percent)
+        {
+            int resolve = percent < 0 ? TroopDesign.DoctrineResolve : Math.Min(percent, TroopDoctrine.MostResolvePercent);
+            if (Design == null || Design.Resolve == resolve)
+                return;
+            Design.Resolve = resolve;
+            OnChanged();
+        }
+
         void SetItem(LoadoutKind kind, int figure, string item, int slot = 0)
         {
             if (slot > 0)
@@ -288,11 +331,13 @@ namespace Ship_Game
                 return false;
             TroopDesign from = Design.Clone();
             bool closesIn = ClosesIn(figure);
+            bool backsAway = BacksAway(figure);
             for (int i = 0; i < Figures; ++i)
             {
                 SetAllSlots(i, LoadoutKind.Weapons, from, figure);
                 SetAllSlots(i, LoadoutKind.Gear, from, figure);
                 SetRange(i, closesIn);
+                SetBackAway(i, backsAway);
             }
             OnChanged();
             return true;
@@ -306,6 +351,7 @@ namespace Ship_Game
             SetAllSlots(figure, LoadoutKind.Weapons, standard, figure);
             SetAllSlots(figure, LoadoutKind.Gear, standard, figure);
             SetRange(figure, standard?.ClosesIn(figure) ?? true);
+            SetBackAway(figure, standard?.BacksAway(figure) ?? true);
             OnChanged();
             return true;
         }

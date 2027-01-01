@@ -177,13 +177,17 @@ Name=Rocket Marines
 Troop=Space Marine
 Weapons=Laser Rifle; Laser Rifle; Rocket Launcher
 Ranges=Max; Max; Close
+BackAway=No; No; Yes
+KeepFormation=true
+Resolve=35
 Color=200,50,50
 Default=true
 ```
 
-- `Weapons`, `Gear` and `Ranges` list one entry per team, separated by `;`. `-` means none. A shorter list
-  repeats its last entry for the remaining teams, so `Weapons=Basic Rifle` arms every team. In the example team 3
-  carries Rocket Launchers, and teams 1 and 2 keep their range while it closes in.
+- `Weapons`, `Gear`, `Ranges` and `BackAway` list one entry per team, separated by `;`. `-` means none. A shorter
+  list repeats its last entry for the remaining teams, so `Weapons=Basic Rifle` arms every team. In the example team 3
+  carries Rocket Launchers, and teams 1 and 2 keep their range and hold their ground while it closes in and backs
+  away.
 - A team's slots go on its entry in order, joined by `+`: `Weapons=Heavy Laser + Autocannon` gives every
   vehicle both, `Gear=Flak Vest + Medkit` a vest and a kit. An extra weapon slot left out or `-` stays empty,
   though the first must hold a weapon (3223); a piece goes on a unit once, and one piece of each `Group` (3220,
@@ -191,6 +195,14 @@ Default=true
   the body's premade design does not name starts empty in a new design and after Clear (3222).
 - `Ranges`: `Close` (the default) makes the team close in to its weapon's effective range; `Max` makes it stop as soon
   as an enemy is within the weapon's max range (3099, 3101, 3893).
+- `BackAway`: `Yes` (the default) makes the team back away from a nearer enemy that can walk; `No` makes it hold its
+  ground until its squad falls back (4107). Any other entry leaves the design out at load with a warning, as a bad
+  `Ranges` entry does.
+- `KeepFormation=true` has the squad's teams walk at the speed of its slowest team that can walk, and keeps any team
+  from going more than 10 farther toward the enemy than its rearmost one (4106).
+- `Resolve`: the squad's own share of its full HP below which it falls back, 0 (never) to 50, attacking and defending
+  alike, in place of the Troop Doctrine's or the AI's personality's; left out, or outside 0 to 50 with a warning, the
+  squad follows the doctrine (4108). Vanilla's designs leave the three out.
 - `Gear` names each team's GroundGear pieces, armor among them, that fit the body (below); vanilla's premade designs
   name none.
 - `Color`, `Default` and `Obsolete` are the player's; premade designs leave them out. `Color` is the squad's one color:
@@ -289,6 +301,11 @@ Default=true
 - A card is framed as the screen's side panels are, with its team or vehicle number in the frame's tab (3357).
   Blue-gray lines part its pictures from its slots, its slots from its stats and its stats from its Close in box,
   and one runs down between its two stat columns (3355).
+- Each card has a Back away box beside its Close in box, or under it on a card too narrow for both; Copy to all
+  copies both boxes and Clear gives a team its basic design's (4107). An Orders box under Squad stats holds the
+  design's Keep formation box and its Resolve slider, Doctrine at its least step, then Never and 5% to 50% (4106,
+  4108). A squad that differs from its design in any of them can be refit to it, as with Close in, and keeps its
+  own until then.
 - No line above the cards names the body, its units and its teams or slots: the cards and the body list show them
   (3358).
 - The Armory is one screen of three pages, Troop designs, Building weapons and Troop Doctrine, under a title bar as
@@ -558,7 +575,12 @@ A tech unlocks pieces as it unlocks ground weapons:
   the max range, he backs away from it at three quarters of his speed while he fires (3386), until it is that far
   again; never into the staging area or off the field, standing where he can back no further (3381), and not once
   it is within 5 of him:
-  then they are in melee and he stands and fights (3383, 3486). A unit at speed 0 stands still
+  then they are in melee and he stands and fights (3383, 3486). A team whose design's `BackAway` is `No` never
+  backs away: it holds its ground and fires standing until its squad falls back (4107). The teams of a squad whose
+  design keeps formation walk at the speed of its slowest team that can walk, and none goes more than 10 farther
+  toward the enemy than its rearmost one, a team already past that waiting and none pulled back; shots at each team
+  still roll against its own speed, and a squad falling back is no longer held together, each team falling back
+  at its own pace (4106). A unit at speed 0 stands still
   and fires only at what is within its reach, picking a new target there when its own is not (3243), at random among
   the enemies in reach and the nearest building if it is in reach. A combat building's weapons reach as far as their
   max range, as a unit's do. A weapon whose hard damage is above 5 times its soft looks first among vehicles, and one
@@ -592,7 +614,9 @@ A tech unlocks pieces as it unlocks ground weapons:
   vehicle and airborne unit, picked from the bodies its technologies unlock for it alone (the Space Marine, the
   Federation Battle Tank and the Opteris Beetle Gunship for a race with none), and an Attacking and a Defending slider
   beside it, 0% reading Never; they count as changes to execute, refit no squad, and apply once executed (3643-3645,
-  3650, 3651). The AI's come from its personality, the same for every kind of squad (3617). Attackers, the squads
+  3650, 3651). The AI's come from its personality, the same for every kind of squad (3617). A design's own `Resolve`
+  takes the place of either, attacking and defending alike; a squad keeps the share it was built or refitted with,
+  and factions still never fall back (4108). Attackers, the squads
   not on the owner's side, turn their backs and walk straight to the staging area at their full speed, firing at what
   is in reach on the move, and stop 10 inside it; a unit inside is safe, no shot or beam hurting it and its own beam
   ending, and the squad launches when its last living unit is in (3588, 3591). Its troop ship flies to the nearest ship
@@ -2117,6 +2141,10 @@ later. [Current state, for mods](#current-state-for-mods) gives the result.
 | 4071 | The Armory's Load list rates its designs as it first draws them, left as it is: measured, rating every listed design takes 16 ms early in a game and 29 ms with everything researched, most of it the first design's, once a game, about 0.2 ms each after (2026-12-30). |
 | 4088 | B: `UseVanillaGround` in a mod's `Globals.yaml`, true by default, decides whether vanilla's ground content loads beside the mod's: its troop bodies, its premade, AI and faction troop designs, its ground weapons and its armor and gear. Set false, only the mod's own load, and a vanilla technology, building or race the mod keeps that names a missing piece gets a warning at load, while a vanilla event that spawns a missing troop spawns none. The AI designs follow it in place of `UseVanillaShips`, so Combined Arms and Star Trek, which turn vanilla ships off, get vanilla's AI designs (Gilad, 2026-12-31, over A, a flag for the AI designs alone, and C, both). |
 | 4105 | Gilad: each troop body names its basic design in its XML, `BasicDesign`, in vanilla and in Combined Arms, where a body's premade design was the one in `TroopDesigns` named after it. The basic design is the premade design in every way: always buildable with its body, its weapons available to designs, carried by factions and squads with no owner, the Armory's starting design, and the body's price less its gear. Each race's `<body> Basic` design moved from `GroundUnitsDesigns` into `TroopDesigns` and the old one-weapon premade designs are gone, the four creatures' renamed `<body> Basic`; a design in `TroopDesigns` no body names is left out at load. An AI empire weighs the basic design with its designs for the AI, so it builds what it built before; a squad of the basic design still shows its body's name in the squad lists; the Remnant's faction designs take the new names. The 8 airborne vehicles' basic designs carry two Multibarrel Cannons where their premade designs carried one: each keeps its `Cost` as the basic squad's price, so the body alone costs 18 less. In Combined Arms, whose basic designs fill every weapon slot, 13 vehicle bodies cost less alone the same way, from 15 less (the Dauntless Enforcer, the Kulrathi Battle Sledge and the Ralyeh Shrine Crawler) to 36 (the Ralyeh Jellyship) (2027-01-01). |
+| 4106 | A: a Keep formation box for the whole design, from the tester's ask for a "stay with unit" option and Gilad's keep formation box: its teams walk at the speed of its slowest team that can walk, and no team goes more than 10 farther toward the enemy than its rearmost one, a team already past that waiting rather than pulled back; shots at each team still roll against its own speed, and a squad falling back is no longer held together, each team falling back at its own pace. B was a box per team. The box stands in an Orders box under Squad stats, A of the preview sheet (Gilad, 2027-01-01). |
+| 4107 | A: a Back away box on each team's card, checked by default, from the tester's ask for a hold ground option: unchecked, the team never backs away from a nearer enemy and holds its ground, firing standing, without the penalty for firing on the move, until its squad falls back, so a front line keeps the fight off the teams behind it. B backed away only within 30% of the range. The box stands beside Close in, A of the preview sheet, and under it on a card too narrow for both. Automatic designs keep every team backing away, so the reference squads every strength rating measures against stay as they were (Gilad, 2027-01-01). |
+| 4108 | A: a design's Resolve, from the tester's ask for resolve per troop: Doctrine by default, or one share of its own, Never to 50%, used attacking and defending alike in place of the Troop Doctrine's or the AI's personality's; a squad keeps the share it was built or refitted with, and factions still never fall back. B had two shares, as the Doctrine does. A slider in the Orders box whose least step is Doctrine, A of the preview sheet; B was a list and C both controls above the cards (Gilad, 2027-01-01). |
+| 4109 | Target priority for each team, automatic, buildings, vehicles or soldiers first, from the same feedback, waits until 4106-4108 have been played (Gilad, 2027-01-01). |
 
 ## How ground combat worked before Saturn
 

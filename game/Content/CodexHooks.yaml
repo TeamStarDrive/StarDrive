@@ -298,11 +298,14 @@ BombardShipTip: ground_combat_bombardment
 FoldAssetsTip: ground_combat_tactical_view
 UnfoldAssetsTip: ground_combat_tactical_view
 CloseInTeamTip: ground_combat_fighting
+BackAwayTeamTip: ground_combat_fighting
+KeepFormationTip: ground_combat_fighting
 BalancedAutomaticTip: ground_combat_building_weapons
 InfantryAutomaticTip: ground_combat_building_weapons
 VehicleAutomaticTip: ground_combat_building_weapons
 ResolveAttackingTip: ground_combat_resolve
 ResolveDefendingTip: ground_combat_resolve
+SquadResolveTip: ground_combat_resolve
 ButtonBuildCapitalTip: economy_the_colony_screen
 
 # Bucket 4: the ship design screen

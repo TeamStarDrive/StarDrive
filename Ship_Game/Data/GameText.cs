@@ -6542,7 +6542,7 @@ namespace Ship_Game
         TroopVehicleNumber = 7404,
         /// <summary>Copy to all</summary>
         CopyToAllTeams = 7405,
-        /// <summary>Gives every team this team's weapon, gear and Close in box.</summary>
+        /// <summary>Gives every team this team's weapon, gear, Close in and Back away boxes.</summary>
         CopyToAllTeamsTip = 7406,
         /// <summary>Clear</summary>
         ClearTroopTeam = 7407,
@@ -6550,9 +6550,9 @@ namespace Ship_Game
         ClearTroopTeamTip = 7408,
         /// <summary>Close in</summary>
         CloseInTeam = 7409,
-        /// <summary>Checked: it closes in to its weapon's effective range while it fires, aiming a little worse while it moves, and there its shots hit at their full chance. Unchecked: it stops as soon as an enemy is within its weapon's maximum range and fires from there, missing more often. Either way, when a target that can walk comes nearer than that, it backs away at three quarters of its speed while it fires until the target is that far again, but not once the target is within 5, in melee.</summary>
+        /// <summary>Checked: it closes in to its weapon's effective range while it fires, aiming a little worse while it moves, and there its shots hit at their full chance. Unchecked: it stops as soon as an enemy is within its weapon's maximum range and fires from there, missing more often. Either way, a target that can walk coming nearer than that makes it back away, unless its Back away box is unchecked.</summary>
         CloseInTeamTip = 7410,
-        /// <summary>Gives every vehicle this vehicle's weapons, gear and Close in box.</summary>
+        /// <summary>Gives every vehicle this vehicle's weapons, gear, Close in and Back away boxes.</summary>
         CopyToAllVehiclesTip = 7411,
         /// <summary>Gives this vehicle its body's standard loadout again.</summary>
         ClearVehicleTip = 7412,
@@ -7112,6 +7112,22 @@ namespace Ship_Game
         ModInstalledForLine = 7734,
         /// <summary>Restarting the game failed:\n{0}\n\nPlease relaunch StarDrive manually.</summary>
         GameRestartFailed = 7735,
+        /// <summary>Back away</summary>
+        BackAwayTeam = 7736,
+        /// <summary>Checked: when a target that can walk comes nearer than where this team stops, it backs away at three quarters of its speed while it fires, aiming a little worse, until the target is that far again, but not once the target is within 5, in melee. Unchecked: it holds its ground and fires standing until its squad falls back.</summary>
+        BackAwayTeamTip = 7737,
+        /// <summary>Keep formation</summary>
+        KeepFormation = 7738,
+        /// <summary>Checked: the squad's teams walk at the speed of its slowest team, and no team goes more than 10 farther toward the enemy than its rearmost team. Shots at each team still roll against that team's own speed. A squad that falls back is no longer held together: each team falls back at its own pace.</summary>
+        KeepFormationTip = 7739,
+        /// <summary>Resolve</summary>
+        SquadResolve = 7740,
+        /// <summary>The squad falls back once its living units' HP is below this share of its full HP. Doctrine: the Troop Doctrine's share for its kind, attacking or defending. Never: it fights to the end.</summary>
+        SquadResolveTip = 7741,
+        /// <summary>Doctrine</summary>
+        ResolveByDoctrine = 7742,
+        /// <summary>Orders</summary>
+        SquadOrders = 7743,
         /// <summary>Dearest SING friends, We are delighted to see your empire's</summary>
         EncCorsairs000_Msg0 = -11,
         /// <summary>Agree to pay this upstanding gentleman.</summary>

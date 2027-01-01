@@ -64,7 +64,9 @@ namespace Ship_Game
             if (IsFaction)
                 return 0f;
             int percent;
-            if (isPlayer)
+            if (troop.OwnResolve != TroopDesign.DoctrineResolve) // its design's own share before the doctrine's or the personality's (4108)
+                percent = troop.OwnResolve;
+            else if (isPlayer)
                 percent = Doctrine?.ResolvePercent(troop.MountKind, defending) ?? TroopDoctrine.DefaultResolvePercent;
             else if (PersonalityModifiers is { } personality)
                 percent = defending ? personality.DefendResolve : personality.AttackResolve;
@@ -443,7 +445,9 @@ namespace Ship_Game
             if (a == null || b == null || a.Troop != b.Troop || a.IsAutomatic != b.IsAutomatic || !a.IsAutomatic && a.Name != b.Name)
                 return false;
             return SameSettings(a.Weapons, b.Weapons) && SameSettings(a.Gear, b.Gear)
-                && SameSettings(a.Ranges, b.Ranges) && SameSlots(a.MoreWeapons, b.MoreWeapons) && SameSlots(a.MoreGear, b.MoreGear);
+                && SameSettings(a.Ranges, b.Ranges) && SameSettings(a.BackAway, b.BackAway)
+                && a.KeepFormation == b.KeepFormation && a.Resolve == b.Resolve
+                && SameSlots(a.MoreWeapons, b.MoreWeapons) && SameSlots(a.MoreGear, b.MoreGear);
         }
 
         static bool SameSlots(string[][] a, string[][] b)

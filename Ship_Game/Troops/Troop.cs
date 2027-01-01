@@ -60,6 +60,8 @@ namespace Ship_Game
         [StarData] public int GearSlots;
         public string BasicDesign; // the TroopDesigns design the body comes with (4105)
         [StarData] public string Design;
+        [StarData] [XmlIgnore] public bool KeepsFormation; // built to a design whose teams keep together (4106)
+        [StarData(DefaultValue = TroopDesign.DoctrineResolve)] [XmlIgnore] public int OwnResolve = TroopDesign.DoctrineResolve; // its design's fall back share (4108)
         [StarData] [XmlIgnore] public string RefitTo;
         [StarData] [XmlIgnore] public Ship RefitHome;
         [StarData] public float UnitHP;
@@ -565,12 +567,13 @@ namespace Ship_Game
             {
                 TroopUnit unit = Units[i];
                 key = Mix(key, unit.KeepsRange ? 3UL : 2UL);
+                key = Mix(key, unit.HoldsGround ? 5UL : 4UL);
                 for (int s = 0; s < unit.WeaponSlots; ++s)
                     key = Mix(key, unit.WeaponIn(s));
                 for (int p = 0; p < unit.Pieces; ++p)
                     key = Mix(key, unit.PieceAt(p));
             }
-            return key;
+            return Mix(key, KeepsFormation ? 7UL : 6UL);
         }
 
         internal static ulong Mix(ulong key, string text) => Mix(key, (ulong)(uint)(text?.GetHashCode() ?? 0) + 7UL);
@@ -614,13 +617,15 @@ namespace Ship_Game
         public void FillUnits(TroopDesign design)
         {
             float hp = UnitMaxHP;
+            KeepsFormation = design?.KeepFormation == true;
+            OwnResolve = design?.Resolve ?? TroopDesign.DoctrineResolve;
             Units = new(SquadSize);
             for (int i = 0; i < SquadSize; ++i)
             {
                 int figure = FigureOf(i);
                 var unit = new TroopUnit { HP = hp, Weapon = design?.WeaponOf(figure),
                                            Equipment = design?.GearOf(figure), KeepsRange = design?.ClosesIn(figure) == false,
-                                           Figure = figure };
+                                           HoldsGround = design?.BacksAway(figure) == false, Figure = figure };
                 unit.SetMoreSlots(WeaponSlotCount, GearSlotCount);
                 for (int s = 1; s < WeaponSlotCount; ++s)
                     unit.MoreWeapons[s - 1] = design?.WeaponAt(figure, s);
@@ -634,12 +639,14 @@ namespace Ship_Game
 
         public bool WearsLoadoutOf(TroopDesign design)
         {
-            if (design == null || Units == null || design.Troop != Name)
+            if (design == null || Units == null || design.Troop != Name
+                || KeepsFormation != design.KeepFormation || OwnResolve != design.Resolve)
                 return false;
             for (int i = 0; i < Units.Count; ++i)
             {
                 TroopUnit unit = Units[i];
-                if (unit.KeepsRange == design.ClosesIn(unit.Figure) || unit.WeaponSlots != WeaponSlotCount || unit.Pieces != GearSlotCount)
+                if (unit.KeepsRange == design.ClosesIn(unit.Figure) || unit.HoldsGround == design.BacksAway(unit.Figure)
+                    || unit.WeaponSlots != WeaponSlotCount || unit.Pieces != GearSlotCount)
                     return false;
                 for (int s = 0; s < unit.WeaponSlots; ++s)
                     if (!SameItem(unit.WeaponIn(s), design.WeaponAt(unit.Figure, s)))

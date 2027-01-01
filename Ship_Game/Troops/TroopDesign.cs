@@ -17,6 +17,9 @@ namespace Ship_Game
         const string NoItem = "-";
         const string CloseRange = "Close";
         public const string MaxRange = "Max";
+        const string BacksAwayText = "Yes";
+        public const string HoldsGroundText = "No";
+        public const int DoctrineResolve = -1;
 
         public string Name;
         public string Troop;
@@ -26,6 +29,9 @@ namespace Ship_Game
         public string[][] MoreWeapons = Empty<string[]>.Array;
         public string[][] MoreGear = Empty<string[]>.Array;
         public string[] Ranges = Empty<string>.Array;
+        public string[] BackAway = Empty<string>.Array; // per team: empty backs away from a nearer enemy, HoldsGroundText does not (4107)
+        public bool KeepFormation; // its teams walk at the slowest one's speed and keep together (4106)
+        public int Resolve = DoctrineResolve; // its own fall back share in percent, or the Troop Doctrine's (4108)
         public Color? SquadColor;
         public static readonly Color OwnersColor = Color.Transparent;
         const string OwnersColorText = "Empire";
@@ -46,6 +52,7 @@ namespace Ship_Game
             copy.MoreWeapons = CloneSlots(MoreWeapons);
             copy.MoreGear = CloneSlots(MoreGear);
             copy.Ranges = (string[])Ranges.Clone();
+            copy.BackAway = (string[])BackAway.Clone();
             return copy;
         }
 
@@ -83,6 +90,8 @@ namespace Ship_Game
         public string WeaponAt(int figure, int slot) => slot == 0 ? WeaponOf(figure) : SlotOf(MoreWeapons, figure, slot);
         public string GearAt(int figure, int slot) => slot == 0 ? GearOf(figure) : SlotOf(MoreGear, figure, slot);
         public bool ClosesIn(int figure) => ItemOf(Ranges, figure) != MaxRange;
+        public bool BacksAway(int figure) => ItemOf(BackAway, figure) != HoldsGroundText;
+        public bool HasOwnResolve => Resolve != DoctrineResolve;
 
         public bool IsValidForCurrentMod
             => GlobalStats.IsShipValidForCurrentMod(ModName == FileText(GlobalStats.ModName) ? GlobalStats.ModName : ModName);
@@ -91,6 +100,7 @@ namespace Ship_Game
 
         public bool IsCreature => ResourceManager.GetTroopTemplate(Troop, out Troop body) && body.IsCreature;
         public static bool IsRange(string value) => value.IsEmpty() || value == MaxRange;
+        public static bool IsBackAway(string value) => value.IsEmpty() || value == HoldsGroundText;
 
         public bool Carries(string weapon)
         {
@@ -228,6 +238,9 @@ namespace Ship_Game
                 else if (key == "Weapons")   ParseSlots(line.Text, out design.Weapons, out design.MoreWeapons);
                 else if (key == "Gear")      ParseSlots(line.Text, out design.Gear, out design.MoreGear);
                 else if (key == "Ranges")    design.Ranges = ParseRanges(line.Text);
+                else if (key == "BackAway")  design.BackAway = ParseBackAway(line.Text);
+                else if (key == "KeepFormation") design.KeepFormation = line.ToBool();
+                else if (key == "Resolve")   design.Resolve = ParseResolve(line.Text, p.Name);
                 else if (key == "Color")     design.SquadColor = ParseSquadColor(line.Text, p.Name);
                 else if (key == "Obsolete")  design.Obsolete = line.ToBool();
                 else if (key == "Default")   design.IsDefault = line.ToBool();
@@ -293,6 +306,28 @@ namespace Ship_Game
                 if (ranges[i] == CloseRange)
                     ranges[i] = "";
             return ranges;
+        }
+
+        static string[] ParseBackAway(string text)
+        {
+            string[] teams = ParseItems(text);
+            for (int i = 0; i < teams.Length; ++i)
+                if (teams[i] == BacksAwayText)
+                    teams[i] = "";
+            return teams;
+        }
+
+        static int ParseResolve(string text, string source)
+        {
+            string value = text.Trim();
+            if (value.IsEmpty() || value == NoItem)
+                return DoctrineResolve;
+            if (!int.TryParse(value, out int percent) || percent < 0 || percent > TroopDoctrine.MostResolvePercent)
+            {
+                Log.Warning($"Troop design {source}: Resolve={value} is no share from 0 to {TroopDoctrine.MostResolvePercent}; the squad follows the Troop Doctrine");
+                return DoctrineResolve;
+            }
+            return percent;
         }
 
         public Color? PaintColor(Empire owner) => SquadColor == OwnersColor ? owner?.EmpireColor : SquadColor;
@@ -394,6 +429,11 @@ namespace Ship_Game
             AppendSlots(text, "Weapons", Weapons, MoreWeapons);
             AppendSlots(text, "Gear", Gear, MoreGear);
             AppendItems(text, "Ranges", Ranges, CloseRange);
+            AppendItems(text, "BackAway", BackAway, BacksAwayText);
+            if (KeepFormation)
+                text.Append("KeepFormation=true\n");
+            if (HasOwnResolve)
+                text.Append("Resolve=").Append(Resolve).Append('\n');
             if (SquadColor != null)
                 text.Append("Color=").Append(ColorText(SquadColor.Value)).Append('\n');
             if (Obsolete)
@@ -421,7 +461,8 @@ namespace Ship_Game
                 return false;
             }
             return back != null && back.Name == Name && back.Troop == Troop && back.ModName == (ModName ?? "")
-                && SameLoadout(back) && SameItems(back.Ranges, Ranges)
+                && SameLoadout(back) && SameItems(back.Ranges, Ranges) && SameItems(back.BackAway, BackAway)
+                && back.KeepFormation == KeepFormation && back.Resolve == Resolve
                 && back.SquadColor == SquadColor && back.Obsolete == Obsolete && back.IsDefault == IsDefault;
         }
 

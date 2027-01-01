@@ -15,6 +15,7 @@ namespace Ship_Game
         [StarData] public TroopUnit Target;
         [StarData] public Building TargetBuilding;
         [StarData] public bool KeepsRange;
+        [StarData] public bool HoldsGround; // does not back away from a nearer enemy (4107)
         [StarData] public int Figure;
         [StarData] public float ShieldSpent;
         [StarData] public string[] MoreWeapons;

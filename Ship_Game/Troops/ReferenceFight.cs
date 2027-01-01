@@ -17,6 +17,7 @@ namespace Ship_Game
         public float Heal;
         public float Speed;
         public bool KeepsRange;
+        public bool HoldsGround;
         public bool Stabilized;
         public float HitBonus;
         public IWeaponTemplate[] Weapons = Empty<IWeaponTemplate>.Array;
@@ -80,10 +81,12 @@ namespace Ship_Game
         public EmpireData Data;
         public Empire Owner;
         public int Level;
+        public bool KeepsFormation;
 
         public float DamageMultiplier => 1f + Troop.LevelBonus * Level;
 
-        public FightSide Copy() => new FightSide { Teams = Teams.Select(t => t.Copy()), Data = Data, Owner = Owner, Level = Level };
+        public FightSide Copy() => new FightSide { Teams = Teams.Select(t => t.Copy()), Data = Data, Owner = Owner, Level = Level,
+                                                   KeepsFormation = KeepsFormation };
 
         internal float HP => Teams.Sum(t => Math.Max(t.HP, 0f));
 
@@ -200,11 +203,12 @@ namespace Ship_Game
                 {
                     Units = 1, UnitHP = unitHP, Armor = squad.ArmorOf(unit), Resist = squad.ResistOf(unit),
                     Shield = shield.Max, ShieldRate = shield.Rate, ShieldCombatRate = shield.CombatRate, ShieldDelay = shield.Delay, Heal = Troop.HealRateOf(unit), Speed = squad.SpeedOf(unit),
-                    KeepsRange = unit.KeepsRange, Stabilized = aim.Stabilized, HitBonus = aim.HitChanceBonus,
+                    KeepsRange = unit.KeepsRange, HoldsGround = unit.HoldsGround, Stabilized = aim.Stabilized, HitBonus = aim.HitChanceBonus,
                     Weapons = weapons, Kind = squad.MountKind,
                 });
             }
-            var side = new FightSide { Teams = teams.ToArray(), Data = rater?.data, Owner = rater, Level = squad.Level };
+            var side = new FightSide { Teams = teams.ToArray(), Data = rater?.data, Owner = rater, Level = squad.Level,
+                                       KeepsFormation = squad.KeepsFormation };
             Prepare(side);
             return side;
         }
@@ -251,6 +255,19 @@ namespace Ship_Game
 
         static void Move(FightSide side, float back, float wall)
         {
+            float pace = float.MaxValue, front = float.MaxValue;
+            if (side.KeepsFormation)
+            {
+                for (int i = 0; i < side.Teams.Length; ++i)
+                {
+                    FightTeam team = side.Teams[i];
+                    if (!team.Alive || !team.CanWalk)
+                        continue;
+                    pace = Math.Min(pace, team.Speed);
+                    front = Math.Min(front, -back * team.X);
+                }
+                front += GroundFight.FormationLeash;
+            }
             for (int i = 0; i < side.Teams.Length; ++i)
             {
                 FightTeam team = side.Teams[i];
@@ -264,7 +281,7 @@ namespace Ship_Game
                 float range = weapon.GroundMaxRange;
                 float effective = weapon.GroundEffectiveRange;
                 float stopAt = team.KeepsRange ? range : Math.Min(effective, range);
-                float step = team.Speed * Step;
+                float step = Math.Min(team.Speed, pace) * Step;
                 if (distance > range)
                 {
                     Shift(team, -back, Math.Min(step, distance - stopAt), wall, back);
@@ -273,9 +290,14 @@ namespace Ship_Game
                 {
                     Shift(team, -back, Math.Min(step, distance - effective), wall, back);
                 }
-                else if (!target.Building && distance >= GroundFight.MeleeRange && distance < stopAt && target.CanWalk)
+                else if (!team.HoldsGround && !target.Building && distance >= GroundFight.MeleeRange && distance < stopAt && target.CanWalk)
                 {
                     Shift(team, back, Math.Min(step * GroundFight.BackOffSpeedShare, stopAt - distance), wall, back);
+                }
+                if (side.KeepsFormation && -back * team.NextX > Math.Max(-back * team.X, front))
+                {
+                    team.NextX = -back * Math.Max(-back * team.X, front);
+                    team.Moving = team.NextX != team.X;
                 }
             }
         }

@@ -26,6 +26,7 @@ namespace Ship_Game
         public LocalizedText Text;
         public LocalizedText Tip;
         public LocalizedText ZeroString; // Display this string if the value is 0
+        public LocalizedText MinString; // Display this string at the least value, before ZeroString
 
         public Action<FloatSlider> OnChange;
 
@@ -141,7 +142,7 @@ namespace Ship_Game
         }
 
         int TextRoom = -1;
-        (Font, SliderStyle, float, float, LocalizedText) TextRoomFor;
+        (Font, SliderStyle, float, float, LocalizedText, LocalizedText) TextRoomFor;
 
         int ValueTextRoom
         {
@@ -149,7 +150,7 @@ namespace Ship_Game
             {
                 if (Fonts.Arial12Bold == null)
                     return 32;
-                var key = (Fonts.Arial12Bold, Style, Min, Max, ZeroString);
+                var key = (Fonts.Arial12Bold, Style, Min, Max, ZeroString, MinString);
                 if (TextRoom < 0 || !key.Equals(TextRoomFor))
                 {
                     TextRoom = MeasureValueTextRoom();
@@ -166,6 +167,8 @@ namespace Ship_Game
                            Math.Max(Fonts.Arial12Bold.TextWidth(Styled(Min)), Fonts.Arial12Bold.TextWidth(Styled(Max))));
             if (ZeroString.IsValid)
                 widest = Math.Max(widest, Fonts.Arial12Bold.TextWidth(ZeroString.Text));
+            if (MinString.IsValid)
+                widest = Math.Max(widest, Fonts.Arial12Bold.TextWidth(MinString.Text));
             return Math.Max(32, knobHalf + 4 + (int)Math.Ceiling(widest) + 2);
         }
 
@@ -190,6 +193,8 @@ namespace Ship_Game
         {
             get
             {
+                if (MinString.IsValid && AbsoluteValue <= Min + Math.Max(Step, 0.0001f) / 2f)
+                    return MinString.Text;
                 if (ZeroString.IsValid && (Style == SliderStyle.Percent ? AbsoluteValue * 100f : AbsoluteValue) < 1f)
                     return ZeroString.Text;
                 return Styled(AbsoluteValue);
