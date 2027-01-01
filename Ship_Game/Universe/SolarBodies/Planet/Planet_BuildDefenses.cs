@@ -566,7 +566,7 @@ namespace Ship_Game
             // if the scrap was refused, the blueprints still need building, so fall through
             // instead of leaving the plan stuck behind a scrap that will never happen
             if ((HasExclusiveBlueprints || HasBlueprints && !Blueprints.Exclusive && FreeHabitableTiles == 0 && !Blueprints.IsAchievableCompleted)
-                && BuildingList.Any(b => b.IsMilitary && !RequiredInBlueprints(b))
+                && BuildingList.Any(ScrappableOffBlueprints)
                 && TryScrapMilitaryBuilding())
             {
                 return;
@@ -608,11 +608,7 @@ namespace Ship_Game
 
             Building weakest = null;
             if (HasBlueprints)
-            {
-                weakest = BuildingList.FindMinFiltered(b => b.IsMilitary && b.Scrappable
-                                                            && !(b.IsPlayerAdded && PlayerBuiltIsProtected) && !RequiredInBlueprints(b),
-                                                       b => b.CostEffectivenessAt(this));
-            }
+                weakest = BuildingList.FindMinFiltered(ScrappableOffBlueprints, b => b.CostEffectivenessAt(this));
 
             if (weakest == null)
                 weakest = BuildingList.FindMinFiltered(b => b.IsMilitary && b.Scrappable && !(b.IsPlayerAdded && PlayerBuiltIsProtected),
@@ -624,6 +620,10 @@ namespace Ship_Game
             ScrapBuilding(weakest);
             return true;
         }
+
+        // a military building the blueprints do not need and the governor may scrap (4103)
+        bool ScrappableOffBlueprints(Building b) => b.IsMilitary && b.Scrappable
+                                                    && !(b.IsPlayerAdded && PlayerBuiltIsProtected) && !RequiredInBlueprints(b);
 
         public void AddTroop(Troop troop)
         {
